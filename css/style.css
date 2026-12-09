@@ -62,8 +62,9 @@ a { color: var(--lviolet); }
 /* ---------- Nav ---------- */
 .nav {
   position: sticky; top: 0; z-index: 20;
-  background: var(--grain), rgba(14, 11, 22, .92);
-  backdrop-filter: blur(6px);
+  /* 98% opaque, so text scrolling under it shows about as faintly as it did through the old blur.
+     (No backdrop blur: blurring what's behind the nav made the browser redo it on every scroll frame.) */
+  background: var(--grain), rgba(14, 11, 22, .98);
   border-bottom: 1px solid var(--line);
 }
 .nav .wrap {

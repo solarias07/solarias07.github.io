@@ -453,6 +453,24 @@ a { color: var(--lviolet); }
   .tile.primary .tile-label { font-size: 2.1rem; }
 }
 
+/* ---------- Footer: H2, bigger underlined links ---------- */
+/* a thin line on top, the links in a row, the credit line under them */
+.footer { padding-bottom: 40px; }
+.footer ul {
+  display: flex; flex-wrap: wrap; gap: 4px 36px; list-style: none; margin: 0; padding: 18px 0 0;
+  border-top: 1px solid var(--line);
+}
+.footer a {
+  display: inline-flex; align-items: center; gap: 10px; min-height: 52px;
+  font: 600 1.15rem var(--head); color: var(--text);
+  text-decoration: underline; text-decoration-color: var(--violet);
+  text-decoration-thickness: 2px; text-underline-offset: 7px;
+  transition: color .12s, text-decoration-color .12s;
+}
+.footer a .ico { width: 20px; height: 20px; color: var(--pink); }
+.footer a:hover { color: var(--pink); text-decoration-color: var(--pink); }
+.footer p { margin-top: 14px; font: 400 .88rem var(--mono); color: var(--muted); }
+
 /* ---------- Phones and narrow screens ---------- */
 /* ---------- Big screens ---------- */
 /* From 1240px up the page uses more of the window: wider column, and text that grows

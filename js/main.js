@@ -1,6 +1,6 @@
 // main.js: the moving parts of the page.
-// First the shard blocks: the SHARD KIT that every shard on the page is drawn with, the HERO FIELD
-// and DIVIDER D1.
+// First the shard blocks: the SHARD KIT that every shard on the page is drawn with, the HERO FIELD,
+// DIVIDER D1 and TRANSITION T1.
 // Then the page wiring: B decrypt name, E boot lines, G shard field, K dividers, H section reveal, heading glitch-in, HUD nav readout, console message.
 // Every effect checks for reduced motion first and, if it's on, shows the finished state at once.
 
@@ -702,6 +702,324 @@ var DIVIDER_D1 = (function () {
 /* ======================= end of DIVIDER D1 ======================= */
 
 
+/* ======================================================================
+   TRANSITION T1: the slice, landing on D1. Uses the SHARD KIT and
+   DIVIDER D1. Use, on a .shard-div box that DIVIDER_D1.mount fills:
+     var t1 = TRANSITION_T1.create({ slot: el, isReduced: fn });
+     t1.still();    // stop and show the finished divider
+   It plays once by itself when the box is fully on screen. Under reduced
+   motion it never plays: the SVG divider just stands still.
+
+   What happens (about 0.75 s):
+     1. A light streak with a pink trail crosses the line (260 ms).
+     2. Behind it, the blade is cut into slanted pieces; each piece and
+        each sliver starts stretched, turned and sprung open away from the
+        line, and snaps into place with a small overshoot.
+     3. As each one locks it flickers green, then violet, with a white
+        hairline. Green flicks and short scan bars pop along the way.
+     4. Two glitch frames, then the clean D1 while its light core runs
+        out from the middle. The last frame is exactly the SVG divider.
+   ====================================================================== */
+var TRANSITION_T1 = (function () {
+  "use strict";
+  var K = SHARD_KIT;
+  var C = { white: "#EDEAF5", lvio: "#A78BFA", green: "#39FF88", pink: "#FF2E63", vio: "#7C4DFF" };
+  var PADY = 40;    // room above and below the divider for pieces in flight
+  var BLADE = 260;  // ms for the streak to cross
+
+  function lerp(a, b, t) { return a + (b - a) * t; }
+  function clamp(t) { return t < 0 ? 0 : t > 1 ? 1 : t; }
+  function outBack(t, s) { t = clamp(t); var u = t - 1; return 1 + (s + 1) * u * u * u + s * u * u; }
+  function outCubic(t) { t = clamp(t); var u = 1 - t; return 1 - u * u * u; }
+  function shardPts(s) { return K.SHAPES[s.shape].pts; }
+
+  function pathPoly(ctx, list, ox, oy) {
+    ctx.beginPath();
+    list.forEach(function (p, i) { if (i) ctx.lineTo(p[0] + ox, p[1] + oy); else ctx.moveTo(p[0] + ox, p[1] + oy); });
+    ctx.closePath();
+  }
+  // one cut piece at its current place, turn and stretch (the offset stays in screen space)
+  function pathPiece(ctx, p, st, ox, oy) {
+    ctx.save();
+    ctx.translate(p.cx + st.dx + ox, p.cy + st.dy + oy);
+    ctx.rotate(st.r); ctx.scale(st.sx, st.sy);
+    pathPoly(ctx, p.local, 0, 0);
+    ctx.restore();
+  }
+  // a thin pointed sliver (the streak's head and the green flicks)
+  function needle(ctx, x, y, len, th, ang, color, alpha) {
+    if (alpha <= 0) return;
+    ctx.save(); ctx.globalAlpha = Math.min(1, alpha);
+    ctx.translate(x, y); ctx.rotate(ang);
+    ctx.beginPath();
+    ctx.moveTo(-len / 2, 0); ctx.lineTo(len * 0.18, -th / 2); ctx.lineTo(len / 2, 0); ctx.lineTo(-len * 0.05, th / 2);
+    ctx.closePath(); ctx.fillStyle = color; ctx.fill();
+    ctx.restore();
+  }
+
+  // the y of a polyline at x, and the part of it between xa and xb
+  function yAt(line, x) {
+    if (x <= line[0][0]) return line[0][1];
+    for (var i = 1; i < line.length; i++) {
+      if (x <= line[i][0]) {
+        var a = line[i - 1], b = line[i], t = (x - a[0]) / ((b[0] - a[0]) || 1);
+        return a[1] + (b[1] - a[1]) * t;
+      }
+    }
+    return line[line.length - 1][1];
+  }
+  function slice(line, xa, xb) {
+    var out = [[xa, yAt(line, xa)]];
+    line.forEach(function (p) { if (p[0] > xa && p[0] < xb) out.push(p); });
+    out.push([xb, yAt(line, xb)]);
+    return out;
+  }
+  // cuts the blade into pieces with slanted cuts
+  function cutBody(D, r, minW, maxW) {
+    var a = D.ends[0], z = D.ends[1], start = Math.max(a[0], a[1]), end = Math.min(z[0], z[1]);
+    var cuts = [], x = start;
+    for (;;) {
+      x += lerp(minW, maxW, r()) * D.s;
+      if (x > end - minW * D.s * 0.8) break;
+      cuts.push(x);
+    }
+    var bounds = [a];
+    cuts.forEach(function (c, i) {
+      var prev = i ? cuts[i - 1] : start, next = i < cuts.length - 1 ? cuts[i + 1] : end;
+      var sl = (r() < 0.5 ? -1 : 1) * Math.min(0.4 * Math.min(c - prev, next - c), lerp(5, 13, r()) * D.s);
+      bounds.push([c + sl, c - sl]);
+    });
+    bounds.push(z);
+    var pieces = [];
+    for (var i = 0; i < bounds.length - 1; i++) {
+      var A = bounds[i], B = bounds[i + 1];
+      var poly = slice(D.top, A[0], B[0]).concat(slice(D.bot, A[1], B[1]).reverse());
+      var cx = 0, cy = 0;
+      poly.forEach(function (p) { cx += p[0]; cy += p[1]; });
+      cx /= poly.length; cy /= poly.length;
+      pieces.push({ cx: cx, cy: cy, local: poly.map(function (p) { return [p[0] - cx, p[1] - cy]; }) });
+    }
+    return pieces;
+  }
+
+  // the finished divider on canvas, matching the SVG; dx shifts it, rgb adds green and violet copies
+  function drawDivider(ctx, D, dx, rgb, core, glint) {
+    var m = { dx: dx, dy: 0, dr: 0, sx: 1, sy: 1 };
+    if (rgb) {
+      [[C.green, 1], [C.lvio, -1]].forEach(function (c) {
+        ctx.fillStyle = c[0];
+        pathPoly(ctx, D.body, dx + rgb[0] * c[1], rgb[1] * c[1]); ctx.fill();
+        D.slivers.forEach(function (s) { K.trace(ctx, s, shardPts(s), rgb[0] * c[1], rgb[1] * c[1], m); ctx.fill(); });
+      });
+    }
+    ctx.fillStyle = C.vio; pathPoly(ctx, D.body, dx + D.off, D.off); ctx.fill();
+    ctx.fillStyle = C.pink; pathPoly(ctx, D.body, dx, 0); ctx.fill();
+    ctx.save(); ctx.globalAlpha = D.grain; ctx.fillStyle = K.speckPattern(ctx); ctx.fill(); ctx.restore();
+    D.slivers.forEach(function (s) { K.draw(ctx, s, m); });
+    if (core > 0) {
+      var c = (D.core.x0 + D.core.x1) / 2, half = (D.core.x1 - D.core.x0) / 2 * core;
+      ctx.fillStyle = C.white;
+      ctx.fillRect(c - half + dx, D.core.y, half * 2, D.core.h);
+      if (glint) { ctx.fillRect(c - half - 8 + dx, D.core.y - 1, 14, D.core.h + 2); ctx.fillRect(c + half - 6 + dx, D.core.y - 1, 14, D.core.h + 2); }
+    }
+  }
+
+  // how far along its flight a piece is: null before it's born
+  function fly(p, T) {
+    var t = (T - p.delay) / p.dur;
+    if (t <= 0) return null;
+    var q = 1 - outBack(t, p.os);
+    return { dx: p.from.dx * q, dy: p.from.dy * q, r: p.from.r * q, sx: 1 + (p.from.sx - 1) * q, sy: 1 + (p.from.sy - 1) * q, a: clamp(t / 0.14) };
+  }
+
+  // when the streak passes x
+  function bornAt(W, x) { var v = clamp((x + 60) / (W + 120)); return (1 - Math.cbrt(1 - v)) * BLADE; }
+
+  // ----- the plan: where every piece starts and when it lands -----
+  function plan(D) {
+    var r = K.rng(77), W = D.W, mid = D.MID, P = { D: D };
+    P.pieces = cutBody(D, r, 26, 92).map(function (p, i) {
+      var up = i % 2 ? -1 : 1;
+      p.delay = Math.max(0, bornAt(W, p.cx) - 10); p.dur = 330; p.os = 1.4;
+      p.from = { dx: -lerp(8, 26, r()), dy: up * lerp(14, 30, r()), r: -up * lerp(0.08, 0.28, r()), sx: lerp(1.3, 1.7, r()), sy: 0.7 };
+      return p;
+    });
+    P.slivers = D.slivers.map(function (s) {
+      var side = s.y < mid ? -1 : 1; // springs open away from the blade
+      return { s: s, delay: Math.max(0, bornAt(W, s.x) - 10), dur: 380, os: 1.4,
+        from: { dx: -lerp(10, 28, r()), dy: side * lerp(18, 32, r()), r: -side * lerp(0.14, 0.3, r()), sx: lerp(1.3, 1.6, r()), sy: 0.75 } };
+    });
+    // glitch scan bars and green flicks, kept within the blade (from its tail to its tip)
+    var x0 = D.ends[0][0], x1 = D.ends[1][0];
+    P.bars = [C.white, C.green, C.lvio, C.pink, C.white, C.green].map(function (color, k) {
+      var w = lerp(24, 140, r());
+      return { color: color, y: mid + (k % 2 ? -1 : 1) * lerp(12, 38, r()), w: w, h: r() < 0.5 ? 2 : 3,
+        xa: x0 + r() * Math.max(0, x1 - x0 - w), xb: x0 + r() * Math.max(0, x1 - x0 - w), t0: lerp(30, 300, r()), dur: lerp(50, 90, r()) };
+    });
+    P.flicks = [0.22, 0.5, 0.78].map(function (f, k) {
+      var x = x0 + (x1 - x0) * f;
+      return { x: x, t0: bornAt(W, x), up: k % 2 ? 1 : -1, len: lerp(24, 46, r()), ang: lerp(0.35, 0.7, r()), dist: lerp(26, 40, r()) };
+    });
+    var m = 0;
+    P.pieces.concat(P.slivers).forEach(function (p) { m = Math.max(m, p.delay + p.dur); });
+    P.lockT = m + 72; // everything has locked
+    return P;
+  }
+
+  // ----- one frame at T ms; returns true once finished -----
+  function frame(ctx, P, T) {
+    var D = P.D, W = D.W, mid = D.MID;
+    if (T >= P.lockT) { // two glitch frames, then the clean divider while its core runs out from the middle
+      var u = T - P.lockT, c = clamp((u - 50) / 150);
+      if (u < 80) {
+        var k = u < 40 ? 0 : 1, ys = [-PADY, mid - 3, mid + 2, D.H + PADY];
+        var dxs = k ? [3, -3, 1] : [-6, 4, -2], rgb = k ? [2, 1] : [-4, -2];
+        for (var i = 0; i < 3; i++) {
+          ctx.save(); ctx.beginPath(); ctx.rect(-20, ys[i], W + 40, ys[i + 1] - ys[i]); ctx.clip();
+          drawDivider(ctx, D, dxs[i], rgb, 0, false);
+          ctx.restore();
+        }
+      } else drawDivider(ctx, D, 0, null, outCubic(c), c < 1);
+      return u >= 200;
+    }
+    // blade pieces: violet edges, then lock flickers, then pink faces, then hairlines
+    var sts = P.pieces.map(function (p) { return fly(p, T); });
+    P.pieces.forEach(function (p, i) {
+      if (!sts[i]) return;
+      ctx.globalAlpha = sts[i].a; ctx.fillStyle = C.vio; pathPiece(ctx, p, sts[i], D.off, D.off); ctx.fill();
+    });
+    P.pieces.forEach(function (p, i) {
+      var age = T - (p.delay + p.dur);
+      if (!sts[i] || age < 0 || age >= 72) return;
+      ctx.globalAlpha = 1; ctx.fillStyle = age < 36 ? C.green : C.lvio;
+      pathPiece(ctx, p, sts[i], age < 36 ? -3 : 3, age < 36 ? -1 : 1); ctx.fill();
+    });
+    P.pieces.forEach(function (p, i) {
+      if (!sts[i]) return;
+      ctx.globalAlpha = sts[i].a; ctx.fillStyle = C.pink; pathPiece(ctx, p, sts[i], 0, 0); ctx.fill();
+      ctx.globalAlpha = sts[i].a * D.grain; ctx.fillStyle = K.speckPattern(ctx); ctx.fill();
+    });
+    P.pieces.forEach(function (p, i) {
+      var age = T - (p.delay + p.dur);
+      if (!sts[i] || age < 0 || age >= 36) return;
+      ctx.globalAlpha = 0.85; ctx.strokeStyle = C.white; ctx.lineWidth = 1;
+      pathPiece(ctx, p, sts[i], 0, 0); ctx.stroke();
+    });
+    ctx.globalAlpha = 1;
+    // kit slivers, with the same lock flicker
+    P.slivers.forEach(function (p) {
+      var st = fly(p, T);
+      if (!st) return;
+      var m = { dx: st.dx, dy: st.dy, dr: st.r, sx: st.sx, sy: st.sy }, age = T - (p.delay + p.dur), list = shardPts(p.s);
+      ctx.save(); ctx.globalAlpha = st.a;
+      if (age >= 0 && age < 72) {
+        K.trace(ctx, p.s, list, age < 36 ? -3 : 3, age < 36 ? -1 : 1, m);
+        ctx.fillStyle = age < 36 ? C.green : C.lvio; ctx.fill();
+      }
+      K.draw(ctx, p.s, m);
+      if (age >= 0 && age < 36) { K.trace(ctx, p.s, list, 0, 0, m); ctx.strokeStyle = C.white; ctx.lineWidth = 1; ctx.stroke(); }
+      ctx.restore();
+    });
+    P.flicks.forEach(function (f) {
+      var t = (T - f.t0) / 300;
+      if (t < 0 || t > 1) return;
+      var d = f.dist * outCubic(t), a = -f.up * f.ang;
+      needle(ctx, f.x + Math.cos(a) * d, mid + Math.sin(a) * d, f.len, 2.4, a, C.green, t < 0.5 ? 1 : 1 - (t - 0.5) / 0.5);
+    });
+    P.bars.forEach(function (b) {
+      var t = (T - b.t0) / b.dur;
+      if (t < 0 || t > 1) return;
+      ctx.globalAlpha = 0.9; ctx.fillStyle = b.color;
+      ctx.fillRect(t < 0.5 ? b.xa : b.xb, b.y, b.w, b.h);
+      ctx.globalAlpha = 1;
+    });
+    // the streak: a light point with a pink trail over a violet line
+    var bt = T / BLADE;
+    if (bt < 1.35) {
+      var hx = -60 + (W + 120) * outCubic(bt), fade = bt < 1 ? 1 : 1 - (bt - 1) / 0.35;
+      var grad = ctx.createLinearGradient(hx - 240, 0, hx, 0);
+      grad.addColorStop(0, "rgba(255,46,99,0)"); grad.addColorStop(1, "rgba(255,46,99,1)");
+      ctx.save(); ctx.globalAlpha = fade;
+      ctx.fillStyle = "rgba(124,77,255,.9)"; ctx.fillRect(hx - 200, mid + 1, 200, 2);
+      ctx.fillStyle = grad; ctx.fillRect(hx - 240, mid - 1, 240, 3);
+      ctx.restore();
+      if (bt < 1) needle(ctx, hx - 20, mid, 80, 3.5, 0, C.white, 1);
+    }
+    return false;
+  }
+
+  // ----- player: plays once over one divider box as it scrolls in -----
+  // The SVG divider in the box is always the real one. While T1 waits (.armed) and plays
+  // (.playing) the SVG is hidden and a canvas lies on top; finish() removes the canvas and
+  // shows the SVG again. The last frame matches the SVG, so the swap can't be seen.
+  // finish() runs when the play ends, and also from a backup timer, so no canvas can
+  // stay stuck (say the tab was hidden mid-play and the frames stopped).
+  function create(o) {
+    var slot = o.slot;
+    var isReduced = o.isReduced || function () { return window.matchMedia("(prefers-reduced-motion: reduce)").matches; };
+    var state = "armed", canvas = null, raf = 0, timer = 0;
+
+    // the end state: the SVG divider showing, no canvas, nothing listening
+    function finish() {
+      state = "done";
+      cancelAnimationFrame(raf);
+      clearTimeout(timer);
+      window.removeEventListener("scroll", check);
+      window.removeEventListener("resize", check);
+      if (canvas) { canvas.remove(); canvas = null; }
+      slot.classList.remove("armed", "playing");
+    }
+
+    function play() {
+      var W = Math.round(slot.clientWidth);
+      if (!W) { finish(); return; }
+      state = "playing";
+      var D = DIVIDER_D1.build(W), P = plan(D), h = D.H + PADY * 2;
+      var d = Math.min(2, window.devicePixelRatio || 1); // sharp on retina, capped to stay cheap
+      canvas = document.createElement("canvas");
+      canvas.width = Math.round(W * d); canvas.height = Math.round(h * d);
+      canvas.style.height = h + "px";
+      slot.appendChild(canvas);
+      slot.classList.remove("armed");
+      slot.classList.add("playing");
+      var ctx = canvas.getContext("2d"), t0 = performance.now();
+      function tick(now) {
+        if (Math.round(slot.clientWidth) !== W) { finish(); return; } // resized mid-play: just show the divider
+        ctx.setTransform(d, 0, 0, d, 0, 0);
+        ctx.clearRect(0, 0, W, h);
+        ctx.translate(0, PADY);
+        if (frame(ctx, P, now - t0)) { finish(); return; } // played to the end
+        raf = requestAnimationFrame(tick);
+      }
+      raf = requestAnimationFrame(tick);
+      timer = setTimeout(finish, P.lockT + 200 + 1000); // backup: about 1 s after it should have ended
+    }
+
+    // Plays once the box's bottom edge is above 85% of the window height (fully in view).
+    // If a fast scroll or a jump carried it past the top of the window first, it just shows still.
+    // Browsers send at most one scroll event per frame, so this check stays cheap.
+    function check() {
+      if (state !== "armed") return;
+      var r = slot.getBoundingClientRect();
+      if (r.bottom > window.innerHeight * 0.85) return; // still below that line: keep waiting
+      if (r.bottom > 0) play(); else finish();
+    }
+
+    if (isReduced()) finish();
+    else {
+      slot.classList.add("armed"); // the SVG waits hidden until T1 slices it in
+      window.addEventListener("scroll", check, { passive: true });
+      window.addEventListener("resize", check);
+      check();
+    }
+    return { still: finish };
+  }
+
+  return { create: create, plan: plan, frame: frame, drawDivider: drawDivider };
+})();
+/* ======================= end of TRANSITION T1 ======================= */
+
+
 (function () {
   "use strict";
 
@@ -806,10 +1124,15 @@ var DIVIDER_D1 = (function () {
   });
 
 
-  // ---------- K. Shard dividers ----------
+  // ---------- K. Shard dividers and the T1 transition ----------
   // Each empty .shard-div box between sections gets a D1 divider (DIVIDER D1 block above),
-  // built for the box's exact width and rebuilt when that width changes.
-  document.querySelectorAll(".shard-div").forEach(DIVIDER_D1.mount);
+  // built for the box's exact width and rebuilt when that width changes. Then T1 slices it in
+  // once as it scrolls into view (TRANSITION T1 block above); under reduced motion it just shows.
+  var dividerPlayers = [];
+  document.querySelectorAll(".shard-div").forEach(function (box) {
+    DIVIDER_D1.mount(box);
+    dividerPlayers.push(TRANSITION_T1.create({ slot: box, isReduced: reduced }));
+  });
 
 
   // ---------- H. Jagged section reveal ----------
@@ -891,9 +1214,10 @@ var DIVIDER_D1 = (function () {
   }
 
   document.querySelectorAll(".reveal").forEach(setupReveal);
-  // printing (or saving as PDF) shows every section open, even ones never scrolled to
+  // printing (or saving as PDF) shows every section open and every divider, even ones never scrolled to
   window.addEventListener("beforeprint", function () {
     revealFinishers.forEach(function (fn) { fn(); });
+    dividerPlayers.forEach(function (t1) { t1.still(); });
   });
 
 
@@ -1076,6 +1400,7 @@ var DIVIDER_D1 = (function () {
       bootShowAll();
       revealFinishers.forEach(function (fn) { fn(); });
       glitchFinishers.forEach(function (fn) { fn(); });
+      dividerPlayers.forEach(function (t1) { t1.still(); });
     }
     heroField.refresh(); // still frame, or the moving field again
   });

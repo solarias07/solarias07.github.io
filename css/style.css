@@ -390,7 +390,13 @@ a { color: var(--lviolet); }
    Three layers: .about-photo draws the violet offset shadow, .photo-edge is the 2px violet border
    (a violet box with the photo cut 2px smaller inside it), and .photo-in holds the photo.
    Both inner layers use the same chamfer, so the border follows the cut corners. */
-.about-photo { filter: drop-shadow(8px 8px 0 var(--dviolet)); }
+.about-photo { position: relative; isolation: isolate; } /* isolate keeps the shadow behind this photo only */
+/* the violet shadow: a chamfered copy of the frame, moved 8px down and right, drawn behind it.
+   (It used to be a drop-shadow filter, which the browser had to redo whenever the photo was redrawn.) */
+.about-photo::before {
+  content: ""; position: absolute; inset: 0; z-index: -1;
+  background: var(--dviolet); clip-path: var(--chamfer); transform: translate(8px, 8px);
+}
 .photo-edge { background: var(--violet); padding: 2px; clip-path: var(--chamfer); }
 /* 5:7 frame: a little shorter than the 2:3 photo. object-fit: cover fills it and trims
    only the empty road at the bottom (30% from the top keeps the face, the car's front and the shoes) */
@@ -435,7 +441,13 @@ a { color: var(--lviolet); }
 
 /* ---------- Skills "loadout" (option C) ---------- */
 /* One chamfered panel: a top line, a note, then the slots (tabs) beside their readout cards. */
-.lo-wrap { filter: drop-shadow(6px 6px 0 var(--dviolet)); } /* the clip-path would cut off a box-shadow */
+/* The violet shadow: a chamfered copy of the panel, moved 6px down and right, drawn behind it
+   (the panel's clip-path would cut off a box-shadow; a drop-shadow filter cost a lot to redraw). */
+.lo-wrap { position: relative; isolation: isolate; }
+.lo-wrap::before {
+  content: ""; position: absolute; inset: 0; z-index: -1;
+  background: var(--dviolet); clip-path: var(--chamfer); transform: translate(6px, 6px);
+}
 .lo-panel { background: var(--grain), var(--surface); clip-path: var(--chamfer); padding: 28px 32px 32px; }
 .lo-top {
   display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px;
@@ -659,11 +671,18 @@ a { color: var(--lviolet); }
 /* Line icons drawn from the <symbol>s at the top of index.html */
 .ico { width: 24px; height: 24px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: square; stroke-linejoin: miter; }
 .tiles { display: grid; gap: 26px 28px; }
-/* The violet shadow is a drop-shadow on the link, because the clip-paths inside would cut off a box-shadow. */
+/* The violet shadow is a chamfered copy of the tile (::before), moved 6px down and right and drawn
+   behind it, as on the press buttons (the clip-paths inside would cut off a box-shadow, and a
+   drop-shadow filter cost a lot to redraw). */
 .tile {
+  position: relative; isolation: isolate; /* keeps the shadow behind this tile only */
   display: block; text-decoration: none; color: var(--text);
-  filter: drop-shadow(6px 6px 0 var(--dviolet));
-  transition: transform .1s ease-out, filter .1s ease-out;
+  transition: transform .1s ease-out;
+}
+.tile::before {
+  content: ""; position: absolute; inset: 0; z-index: -1;
+  background: var(--dviolet); clip-path: var(--chamfer);
+  transform: translate(6px, 6px); transition: transform .1s ease-out;
 }
 .tile:focus-visible { outline-offset: 5px; }
 /* two chamfered layers: the outer one (2px bigger) shows as the colored edge */
@@ -680,10 +699,13 @@ a { color: var(--lviolet); }
 .tile-label { display: block; font: 700 clamp(1.35rem, 3vw, 1.75rem)/1.15 var(--head); }
 .tile-addr { display: block; margin-top: 4px; font: 400 .92rem var(--mono); color: var(--lviolet); overflow-wrap: anywhere; }
 @media (hover: hover) {
-  .tile:hover { transform: translate(2px, 2px); filter: drop-shadow(4px 4px 0 var(--dviolet)); }
+  /* the tile moves toward its shadow and the shadow moves back by the same amount, so it stays put */
+  .tile:hover { transform: translate(2px, 2px); }
+  .tile:hover::before { transform: translate(4px, 4px); }
   .tile:hover .tile-edge { background: var(--pink); }
 }
-.tile:active { transform: translate(6px, 6px); filter: drop-shadow(0 0 0 var(--dviolet)); }
+.tile:active { transform: translate(6px, 6px); }
+.tile:active::before { transform: none; }
 /* wider screens: Email across the full row, GitHub and LinkedIn side by side under it */
 @media (min-width: 720px) {
   .tiles { grid-template-columns: 1fr 1fr; }

@@ -795,6 +795,24 @@ a { color: var(--lviolet); }
   .shard-div { margin: 4px 0; }
   .section { padding: 20px 0 28px; }
 }
+/* Small phone fixes */
+@media (max-width: 640px) {
+  /* no blue tap flash; taps still show, as a pink press on links and slots */
+  html { -webkit-tap-highlight-color: transparent; }
+  .nav ul a:active, .nav-name:active { color: var(--pink); }
+  .slot:active { border-color: var(--pink); }
+  .chip-link:active { color: var(--pink); border-color: var(--pink); }
+  /* mono labels: none smaller than 12.5px */
+  .kicker, .lo-kicker, .slot-count, .about-label, .about-card-head, .tag { font-size: .78rem; }
+  /* About paragraphs a little tighter */
+  .about-chap { line-height: 1.6; }
+}
+@media (max-width: 460px) {
+  /* a few px between nav links: 8px gaps, less padding inside each link, so the row still fits */
+  .nav ul { gap: 8px; }
+  .nav ul a { padding: 0 4px; }
+  .nav ul a::after { left: 4px; right: 4px; }
+}
 
 /* ---------- Grain and scanlines over the whole page ---------- */
 /* Decoration only: a still layer at 4% opacity on top of everything. pointer-events: none lets

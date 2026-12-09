@@ -558,7 +558,7 @@ a { color: var(--lviolet); }
 .crt .tint-p { background: var(--shot) 0 0 / 100% 100% no-repeat, var(--pink); background-blend-mode: multiply; mix-blend-mode: screen; }
 .crt .tint-v { background: var(--shot) 0 0 / 100% 100% no-repeat, var(--violet); background-blend-mode: multiply; mix-blend-mode: screen; }
 /* the image each glitch copies (paths are relative to this css folder) */
-.shot-lago { --shot: url("../images/lago.png"); }
+.shot-lago { --shot: url("../images/lago.jpg"); }
 .shot-monkeys { --shot: url("../images/typing-monkeys.png"); }
 .shot-desk { --shot: url("../images/study-desk.jpg"); }
 .crt .s1 { clip-path: inset(14% 0 68% 0); }

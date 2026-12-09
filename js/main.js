@@ -1136,31 +1136,37 @@ var TRANSITION_T1 = (function () {
 
 
   // ---------- H. Jagged section reveal ----------
-  // Each .reveal section's content opens through a growing jagged shape the first time
-  // it scrolls into view, then the slash beside its heading drops in.
-  // Nothing is hidden up front: content is only hidden once the observer has reported that the
+  // Each .reveal section's content is uncovered once by a spiky edge that sweeps down from its
+  // top just before it scrolls into view, then the slash beside its heading drops in.
+  // How: a "veil" (a box in the page's background color with a spiky top edge) covers the content
+  // and slides down out of its frame. Only the veil moves, with transform, so the browser never
+  // repaints the content while it plays. (The old version grew a clip-path on the whole section,
+  // which repainted it every frame and made the reveal choppy.)
+  // Nothing is hidden up front: content is only covered once the observer has reported that the
   // section is still below the window, and that same observer opens it. So if JS fails or the
   // observer never runs, every section simply stays visible.
   var revealFinishers = []; // one per section; used if reduced motion turns on mid-way
+  var EDGE = 140;           // depth of the spiky edge, in px
 
-  // A jagged polygon around the center. r is the radius in percent of the box.
-  function jagged(r, seed) {
-    return "polygon(" + seed.map(function (p) {
-      var rr = r * p.j;
-      return (50 + rr * Math.cos(p.a)).toFixed(2) + "% " + (50 + rr * Math.sin(p.a)).toFixed(2) + "%";
-    }).join(", ") + ")";
+  // The veil's spiky top edge as a clip-path polygon. Points across the width (x in %) alternate
+  // deep and shallow, which makes the spikes, and get deeper toward the middle, so the content
+  // opens from the top center first. Below the edge the veil is solid.
+  function spikyEdge() {
+    var pts = [];
+    for (var i = 0; i <= 24; i++) {
+      var x = i / 24;                                        // 0 at the left side, 1 at the right
+      var arch = Math.sin(Math.PI * x);                      // 0 at the sides, 1 in the middle
+      var spike = i % 2 ? rand(0.45, 0.65) : rand(0.9, 1.0); // shallow, deep, shallow, ...
+      pts.push((x * 100).toFixed(2) + "% " + (EDGE * (0.3 + 0.7 * arch) * spike).toFixed(1) + "px");
+    }
+    return "polygon(" + pts.join(", ") + ", 100% 100%, 0% 100%)";
   }
 
   function setupReveal(section) {
     if (reduced()) return; // nothing gets hidden, so nothing to reveal
     var inner = section.querySelector(".reveal-in");
-    // 28 points alternating far and near, which makes the spiky edge
-    var seed = [];
-    for (var i = 0; i < 28; i++) {
-      seed.push({ a: (i / 28) * Math.PI * 2, j: i % 2 ? rand(0.55, 0.75) : rand(1.0, 1.25) });
-    }
-    var anim = null, done = false;
     var slash = section.querySelector(".slash");
+    var veil = null, anim = null, done = false;
 
     // the slash has dropped: remove its animation so nothing on the page stays "moving"
     function settle() { section.classList.add("settled"); }
@@ -1170,45 +1176,59 @@ var TRANSITION_T1 = (function () {
       if (done) return; // can be called twice (animation end and the backup timer)
       done = true;
       if (anim) anim.cancel();
-      inner.style.clipPath = "none"; // fully open: drop the clip so no corner stays cut
+      if (veil) veil.remove();       // fully open: the veil is gone, nothing left on top
       section.classList.add("open"); // starts the slash
       setTimeout(settle, 600);       // backup in case animationend never fires
     }
 
     function open() {
-      if (reduced()) { finish(); return; }
-      anim = inner.animate(
-        [{ clipPath: jagged(1, seed) }, { clipPath: jagged(30, seed), offset: 0.45 }, { clipPath: jagged(170, seed) }],
-        { duration: 750, easing: "cubic-bezier(.7, 0, .25, 1)", fill: "forwards" }
+      // already scrolled past the top of the content (say, after a jump down the page): just show it
+      if (reduced() || inner.getBoundingClientRect().top < 0) { finish(); return; }
+      // The sweep only needs to cross what a reader can see; the rest is uncovered when the veil
+      // is removed at the end. So a tall section opens as fast as a short one.
+      var travel = Math.min(veil.offsetHeight, window.innerHeight * 1.2);
+      anim = veil.firstChild.animate(
+        [{ transform: "translateY(" + -EDGE + "px)" }, { transform: "translateY(" + travel + "px)" }],
+        { duration: 400, easing: "cubic-bezier(.25, .7, .3, 1)", fill: "forwards" }
       );
       anim.onfinish = finish;
       // backup: the end state is guaranteed even if the browser never reports the finish
       // (for example when the tab is hidden mid-animation)
-      setTimeout(finish, 1100);
+      setTimeout(finish, 700);
     }
 
     var armed = false, firstReport = true;
 
-    // hide the content (and the slash) until it opens
+    // cover the content (and hide the slash) until it opens
     function arm() {
       armed = true;
       section.classList.add("armed");
-      inner.style.clipPath = jagged(1, seed);
+      veil = document.createElement("div");
+      veil.className = "veil";
+      veil.setAttribute("aria-hidden", "true");
+      var sheet = document.createElement("div");
+      sheet.className = "veil-sheet";
+      sheet.style.clipPath = spikyEdge();
+      sheet.style.height = "calc(100% + " + EDGE + "px)";  // tall enough to cover with the edge raised
+      sheet.style.transform = "translateY(" + -EDGE + "px)"; // edge raised above the content's top
+      veil.appendChild(sheet);
+      inner.appendChild(veil);
     }
 
-    // Watch the section, not the clipped content (clipped content barely counts as visible).
     // The first report decides: a section already on screen or above it (say, after a reload
-    // halfway down) is left as it is; only one still below the window gets hidden and waits.
+    // halfway down) is left as it is; only one still below the window gets covered and waits.
+    // rootMargin: the bottom margin opens a section while its top is still 15% of the window
+    // height below the screen, so it's open when you get there. The huge top margin makes
+    // everything above the window count too, so a section you jump past also opens.
     var io = new IntersectionObserver(function (entries) {
       var e = entries[0];
       if (firstReport) {
         firstReport = false;
-        var below = !e.isIntersecting && e.boundingClientRect.top > 0;
-        if (below && !reduced()) arm(); else io.disconnect();
+        if (!e.isIntersecting && !reduced()) arm(); else io.disconnect();
         return;
       }
       if (e.isIntersecting) { io.disconnect(); open(); }
-    });
+    }, { rootMargin: "100000px 0px 15% 0px" });
     io.observe(section);
     revealFinishers.push(function () { io.disconnect(); if (armed) finish(); });
   }

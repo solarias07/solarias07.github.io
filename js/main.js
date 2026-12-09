@@ -1187,7 +1187,8 @@ var TRANSITION_T1 = (function () {
   var dividerPlayers = [];
   document.querySelectorAll(".shard-div").forEach(function (box) {
     DIVIDER_D1.mount(box);
-    dividerPlayers.push(TRANSITION_T1.create({ slot: box, isReduced: reduced }));
+    // phones: no slice-in, the finished divider is simply there
+    dividerPlayers.push(TRANSITION_T1.create({ slot: box, isReduced: function () { return reduced() || phoneQuery.matches; } }));
   });
 
 

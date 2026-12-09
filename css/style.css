@@ -776,6 +776,12 @@ a { color: var(--lviolet); }
   /* Skills slots: the count goes under the name, so "Orchestrate" fits */
   .slot { grid-template-columns: minmax(0, 1fr); padding: 10px 10px 10px 14px; }
 }
+/* Dividers on phones: they show already finished (main.js skips the slice-in below 640px),
+   with about half the space around each one */
+@media (max-width: 640px) {
+  .shard-div { margin: 4px 0; }
+  .section { padding: 20px 0 28px; }
+}
 
 /* ---------- Grain and scanlines over the whole page ---------- */
 /* Decoration only: a still layer at 4% opacity on top of everything. pointer-events: none lets

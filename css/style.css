@@ -264,10 +264,12 @@ a { color: var(--lviolet); }
    window, then slides its sheet (page-colored, spiky top edge) down and removes it. Only the
    sheet moves (transform), so the content under it is never repainted while it plays.
    overflow: hidden keeps the sliding sheet inside the content's box. The veil reaches a little past
-   the content on each side to cover card shadows. */
+   the content on each side to cover card shadows.
+   No will-change on the sheet: it would keep a big extra layer alive for every section still waiting
+   below the window. The slide's own transform animation gets its layer only while it plays. */
 .reveal-in { position: relative; }
 .veil { position: absolute; inset: -8px -12px -24px; z-index: 5; overflow: hidden; pointer-events: none; }
-.veil-sheet { position: absolute; left: 0; right: 0; top: 0; background: var(--grain), var(--bg); will-change: transform; }
+.veil-sheet { position: absolute; left: 0; right: 0; top: 0; background: var(--grain), var(--bg); }
 
 /* H: slash next to each heading. JS adds .armed (hidden) and then .open (it drops in). */
 .slash { flex: none; width: 18px; height: 56px; transform-origin: top; }

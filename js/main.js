@@ -1,6 +1,7 @@
 // main.js: the moving parts of the page.
-// First the shard blocks: the SHARD KIT that every shard on the page is drawn with, and the HERO FIELD.
-// Then the page wiring: B decrypt name, E boot lines, G shard field, H section reveal, heading glitch-in, HUD nav readout, console message.
+// First the shard blocks: the SHARD KIT that every shard on the page is drawn with, the HERO FIELD
+// and DIVIDER D1.
+// Then the page wiring: B decrypt name, E boot lines, G shard field, K dividers, H section reveal, heading glitch-in, HUD nav readout, console message.
 // Every effect checks for reduced motion first and, if it's on, shows the finished state at once.
 
 /* ======================================================================
@@ -582,6 +583,125 @@ var HERO_FIELD = (function () {
 /* ======================= end of HERO FIELD ======================= */
 
 
+/* ======================================================================
+   DIVIDER D1: blade and escort, ending at the tip. Uses the SHARD KIT.
+     DIVIDER_D1.build(width)  lays out one divider for that exact width
+                              in px, so shards never stretch or squash:
+       { W, H, MID, s, off, grain, body, top, bot, ends, core, slivers }
+       body: the blade outline. core: the thin light line inside it.
+       slivers: kit shards. top, bot and ends let T1 cut the blade.
+     DIVIDER_D1.svg(D, id)    turns one into an <svg> string; id names
+                              its grain pattern, so give each one its own.
+     DIVIDER_D1.mount(box)    keeps one in a box at the box's exact width.
+   No slivers past the blade's tip: the row of slivers stops before the
+   last one would reach past the point, so it ends cleanly at the tip.
+   ====================================================================== */
+var DIVIDER_D1 = (function () {
+  "use strict";
+  var K = SHARD_KIT;
+  function cl(v, a, b) { return v < a ? a : v > b ? b : v; }
+  function lerp(a, b, t) { return a + (b - a) * t; }
+
+  function build(W) {
+    var s = cl(W / 1440, 0.7, 1.25), H = W < 600 ? 88 : 112, MID = Math.round(H / 2), r = K.rng(41);
+    // the blade runs from xs to its tip at xe
+    var xs = Math.round(W * 0.03), xe = Math.round(W * (W < 600 ? 0.84 : 0.79)), L = xe - xs;
+    var T = 18 * s, uS = 0.74, xS = xs + uS * L; // T: thickest point, at the shoulder xS
+    // thickness along the blade: a fine tail that swells to the shoulder, then a sharp point
+    function th(u) { return u < uS ? T * (0.2 + 0.8 * Math.pow(u / uS, 1.1)) : T * Math.pow((1 - u) / (1 - uS), 0.85); }
+    var step = 26 * s, x, u;
+    // top: the long, nearly straight edge
+    var top = [[xs, MID]];
+    for (x = xs + step; x < xe - step * 0.5; x += step) {
+      u = (x - xs) / L;
+      top.push([x, MID - th(u) * 0.42 + (r() - 0.5) * 0.5]);
+    }
+    top.push([xe, MID - 1]);
+    // bottom: notches at a rhythm (a short step in, then a barb out) and one sharp shoulder
+    var feats = [], spans = [];
+    var notchGap = cl(L / 7, 110, 260), rhythm = [1, 0.72, 1.18, 0.86], k = 0;
+    for (x = xs + notchGap * 0.9; x < xe - 40 * s; x += notchGap * rhythm[k++ % 4]) {
+      u = (x - xs) / L;
+      if (u < 0.12 || u > 0.93 || Math.abs(x - xS) < 30 * s) continue;
+      var t = th(u), yb = MID + t * 0.58;
+      feats.push([x, yb], [x + 2 * s, yb - t * 0.42], [x + 10 * s, yb - t * 0.3], [x + 12 * s, yb + 1.6 * s + t * 0.12]);
+      spans.push([x - 4 * s, x + 16 * s]);
+    }
+    feats.push([xS, MID + T * 0.58 + 2.5 * s]);
+    spans.push([xS - 8 * s, xS + 8 * s]);
+    for (x = xs + step; x < xe - step * 0.5; x += step) {
+      var inside = spans.some(function (sp) { return x > sp[0] && x < sp[1]; });
+      if (!inside) feats.push([x, MID + th((x - xs) / L) * 0.58 + (r() - 0.5) * 0.6]);
+    }
+    feats.sort(function (a, b) { return a[0] - b[0]; });
+    var bot = [[xs, MID]].concat(feats, [[xe, MID - 1]]);
+    var body = top.concat(bot.slice(1, -1).reverse());
+
+    // slivers: alternate above and below, with a 5-beat rhythm of gaps and sizes,
+    // each tucked against the blade with its head tilted onto it
+    var slivers = [], gapBase = cl(W * 0.09, 96, 230);
+    var gaps = [1, 0.7, 1.3, 0.85, 1.15], sizes = [1, 0.7, 0.9, 0.62, 0.82];
+    var big = ["fang", "notch", "hook"], small = ["needle", "splinter", "dart"];
+    for (var i = 0, x2 = xs + gapBase * 0.55; ; x2 += gapBase * gaps[i % 5], i++) {
+      var side = i % 2 ? 1 : -1; // -1 above the blade, 1 below
+      var env = x2 <= xS ? lerp(0.5, 1, (x2 - xs) / (xS - xs)) : lerp(1, 0.4, (x2 - xS) / (W - xS));
+      var len = Math.max(22, 130 * s * env * sizes[i % 5]);
+      if (x2 + len / 2 > xe - 6 * s) break; // ends at the tip: no sliver reaches past the point
+      var shape = len > 84 * s ? big[i % 3] : small[i % 3];
+      u = (x2 - xs) / L;
+      var edgeY = side < 0 ? MID - th(u) * 0.42 : MID + th(u) * 0.58;
+      slivers.push({ shape: shape, x: x2, y: edgeY + side * (len * 0.06 + 1.5 * s), len: len,
+                     ang: -side * lerp(0.05, 0.09, r()), flip: side < 0 });
+    }
+    // one green inlay, on the sliver nearest the middle of the screen
+    var pick = null;
+    slivers.forEach(function (sl) { if (sl.len >= 50 && (!pick || Math.abs(sl.x - W * 0.55) < Math.abs(pick.x - W * 0.55))) pick = sl; });
+    if (pick) pick.inlay = true;
+
+    return {
+      W: W, H: H, MID: MID, s: s, off: Math.max(3, Math.round(4 * s)), grain: 0.5,
+      body: body, top: top, bot: bot, ends: [[xs, xs], [xe, xe]],
+      core: { x0: xs + 0.2 * L, x1: xs + 0.86 * L, y: MID - 0.5, h: 1.5 },
+      slivers: slivers
+    };
+  }
+
+  function pts(list) { return list.map(function (p) { return p[0].toFixed(1) + "," + p[1].toFixed(1); }).join(" "); }
+  function svg(D, id) {
+    var b = pts(D.body);
+    return '<svg width="' + D.W + '" height="' + D.H + '" viewBox="0 0 ' + D.W + " " + D.H +
+      '" aria-hidden="true" focusable="false">\n  <defs>' + K.svgDefs(id) + "</defs>\n" +
+      '  <polygon fill="' + K.COLORS.edge + '" transform="translate(' + D.off + " " + D.off + ')" points="' + b + '"/>\n' +
+      '  <polygon fill="' + K.COLORS.body + '" points="' + b + '"/>\n' +
+      '  <polygon fill="url(#' + id + ')" opacity="' + D.grain + '" points="' + b + '"/>\n' +
+      D.slivers.map(function (sl) { return "  " + K.svg(sl, id); }).join("\n") + "\n" +
+      '  <rect fill="#EDEAF5" x="' + D.core.x0.toFixed(1) + '" y="' + D.core.y.toFixed(2) + '" width="' + (D.core.x1 - D.core.x0).toFixed(1) + '" height="' + D.core.h + '"/>\n</svg>';
+  }
+
+  // keeps an SVG divider in a box, rebuilt when the box's width changes.
+  // Resizes are debounced: it rebuilds once the width has held still for 120 ms.
+  // Until then the old one is clipped by the box (CSS), never stretched or squashed.
+  var uid = 0;
+  function mount(slot) {
+    var last = 0, timer = 0;
+    function render() {
+      var w = Math.round(slot.clientWidth);
+      if (!w || w === last) return;
+      last = w;
+      slot.innerHTML = svg(build(w), "d1grain" + (++uid));
+    }
+    render();
+    new ResizeObserver(function () {
+      clearTimeout(timer);
+      timer = setTimeout(render, 120);
+    }).observe(slot);
+  }
+
+  return { build: build, svg: svg, mount: mount };
+})();
+/* ======================= end of DIVIDER D1 ======================= */
+
+
 (function () {
   "use strict";
 
@@ -684,6 +804,12 @@ var HERO_FIELD = (function () {
     avoid: Array.prototype.slice.call(document.querySelector("#top .hero-text").children),
     isReduced: reduced
   });
+
+
+  // ---------- K. Shard dividers ----------
+  // Each empty .shard-div box between sections gets a D1 divider (DIVIDER D1 block above),
+  // built for the box's exact width and rebuilt when that width changes.
+  document.querySelectorAll(".shard-div").forEach(DIVIDER_D1.mount);
 
 
   // ---------- H. Jagged section reveal ----------

@@ -1,7 +1,7 @@
 // main.js: the moving parts of the page.
 // First the shard blocks: the SHARD KIT that every shard on the page is drawn with, the HERO FIELD,
 // DIVIDER D1 and TRANSITION T1.
-// Then the page wiring: B decrypt name, E boot lines, G shard field, K dividers, H section reveal, heading glitch-in, HUD nav readout, console message.
+// Then the page wiring: low-power mode, B decrypt name, E boot lines, G shard field, K dividers, H section reveal, heading glitch-in, HUD nav readout, console message.
 // Every effect checks for reduced motion first and, if it's on, shows the finished state at once.
 
 /* ======================================================================
@@ -177,6 +177,8 @@ var SHARD_KIT = (function () {
      });
      field.replay();   // run the ease-in again
      field.refresh();  // call after the reduced motion setting changes
+   Options also: calm (phones), lowPower (computers drawing without the
+   graphics card) and onSlow (called if frames stay slow after stepping down).
 
    How a layout is built (the same every visit, from a fixed seed):
      1. 3 to 5 big shards sit on the corners and edges, partly off screen,
@@ -224,7 +226,13 @@ var SHARD_KIT = (function () {
      Adaptive quality: after the ease-in it keeps timing its frames. If
      the middle frame time of 60 is over 20 ms, it steps down once: 1
      canvas pixel per CSS pixel, then, if still slow, about 40% fewer
-     small chips. It never steps back up.
+     small chips. It never steps back up. If the middle frame is still
+     over 25 ms after a step down, it calls onSlow, and the page switches
+     to low-power mode.
+
+   Low-power mode (lowPower returns true): the field moves like it does
+   on phones (ease in, hold still, a nudge only on a click or tap, then
+   stop) but keeps the laptop layout, at 1 canvas pixel per CSS pixel.
    ====================================================================== */
 var HERO_FIELD = (function () {
   "use strict";
@@ -261,6 +269,7 @@ var HERO_FIELD = (function () {
   var FADE_H = 64;
 
   var SLOW_MS = 20, SAMPLES = 60;      // adaptive quality: step down if the middle of 60 frame times is over 20 ms
+  var LOW_MS = 25;                     // still over 25 ms after a step down: switch to low-power mode
   var SHEET_W = 2048, SHEET_MAX = 4096; // sprite sheet width, and the most height one sheet gets
 
   function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
@@ -423,6 +432,8 @@ var HERO_FIELD = (function () {
     var reduced = o.isReduced || function () { return window.matchMedia("(prefers-reduced-motion: reduce)").matches; };
     var seed = o.seed || 2026;
     var calm = o.calm || function () { return false; }; // phones: hold still after the ease-in
+    var lowPower = o.lowPower || function () { return false; }; // no graphics card: move like on phones
+    function hold() { return calm() || lowPower(); }    // ease in, then hold still; nudge only on a tap
     var W = 0, H = 0, dpr = 1, comp = { shards: [], box: { l: 0, r: 0, t: 0, b: 0 }, fx: 0, fy: 0, clear: null };
     var text = { l: 0, r: 0, t: 0, b: 0 }; // the text itself, without the open space around it
     var ptr = { x: 0, y: 0, nx: 0, ny: 0, vx: 0, vy: 0, t: 0, on: false, pulse: 0 };
@@ -435,6 +446,7 @@ var HERO_FIELD = (function () {
     var sheets = [];    // the sprite sheets: hidden canvases holding every shard's pictures
     var cap = MAX_DPR;  // canvas pixels per CSS pixel, at most (adaptive quality can drop it to 1)
     var thin = false;   // true once adaptive quality has left out some of the small chips
+    var stepped = false; // true once adaptive quality has stepped down at least once
     var seenDpr = 0;    // the screen's pixel ratio the sprites were made for
     var fast = false;   // true while some shard moves faster than the idle drift
     var drawnAt = 0, drewLast = false, times = []; // the 30 fps idle pace, and the frame time check
@@ -470,7 +482,7 @@ var HERO_FIELD = (function () {
     // size the canvas for the screen's pixel ratio (at most cap) and make the sprites to match
     function setScale() {
       seenDpr = window.devicePixelRatio || 1;
-      dpr = Math.min(cap, seenDpr);
+      dpr = Math.min(lowPower() ? 1 : cap, seenDpr); // low-power mode: 1 canvas pixel per CSS pixel
       canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
       makeSprites();
       times = []; // start the frame time check over at the new size
@@ -488,6 +500,7 @@ var HERO_FIELD = (function () {
       if (cap > 1 && (window.devicePixelRatio || 1) > 1) cap = 1;
       else if (!thin) { thin = true; thinOut(); }
       else return; // already as light as it goes while still looking like the same field
+      stepped = true;
       setScale();
     }
 
@@ -577,7 +590,7 @@ var HERO_FIELD = (function () {
     // one small time step of h seconds
     function sim(h) {
       clock += h;
-      var hold = calm(); // phones: no idle drift, turn or glint wave
+      var holding = hold(); // phones and low-power mode: no idle drift, turn or glint wave
       if (introOn) { introT += h; if (introT > introEnd) introOn = false; }
       ptr.pulse = Math.max(0, ptr.pulse - h);
       var decay = Math.exp(-h * 7); ptr.vx *= decay; ptr.vy *= decay;
@@ -595,19 +608,19 @@ var HERO_FIELD = (function () {
       var B = comp.box;
       // the glint wave: a soft band moving left to right
       var wave = -1;
-      if (P.sweep && !introOn && !hold) { var wp = (clock % P.sweep) / 2.4; if (wp < 1) wave = -0.15 + wp * 1.3; }
+      if (P.sweep && !introOn && !holding) { var wp = (clock % P.sweep) / 2.4; if (wp < 1) wave = -0.15 + wp * 1.3; }
 
       var list = comp.shards;
       fast = false;
       for (var i = 0; i < list.length; i++) {
         var s = list[i];
         if (introOn && introT < s.wait) continue;
-        var ph = clock * s.w + s.ph, amp = (hold ? 0 : P.drift) * (0.35 + 0.65 * s.z);
+        var ph = clock * s.w + s.ph, amp = (holding ? 0 : P.drift) * (0.35 + 0.65 * s.z);
         var sn = Math.sin(ph), cs = Math.cos(ph * 0.71 + 1.3);
         var gx = s.ux * amp * sn - s.uy * amp * 0.45 * cs - cam.x * P.parallax * s.depth;
         var gy = s.uy * amp * sn + s.ux * amp * 0.45 * cs - cam.y * P.parallax * 0.7 * s.depth;
         var ax = k * (gx - s.px) - c * s.vx, ay = k * (gy - s.py) - c * s.vy;
-        var ar = kr * ((hold ? 0 : P.spin) * (0.4 + 0.6 * s.z) * Math.sin(ph * 0.8 + s.ph) - s.pr) - cr * s.vr;
+        var ar = kr * ((holding ? 0 : P.spin) * (0.4 + 0.6 * s.z) * Math.sin(ph * 0.8 + s.ph) - s.pr) - cr * s.vr;
         var tf = 0, X = s.x + s.px, Y = s.y + s.py;
 
         if (active) {
@@ -709,14 +722,20 @@ var HERO_FIELD = (function () {
     }
 
     // adaptive quality: gap is how long the frame after a drawn one took, in ms. Every 60 of
-    // them, if the middle one is over 20 ms, step down.
+    // them, if the middle one is over 20 ms, step down. If it's still over 25 ms after a step
+    // down, tell the page (onSlow), which turns on low-power mode.
     function checkPace(gap) {
       times.push(gap);
       if (times.length < SAMPLES) return;
       times.sort(function (a, b) { return a - b; });
       var middle = times[SAMPLES / 2];
       times = [];
-      if (middle > SLOW_MS) stepDown();
+      if (middle > LOW_MS && stepped && o.onSlow) {
+        o.onSlow();   // from here on lowPower() is true
+        offPtr();     // let go of the pointer, so the shards can settle and the loop can stop
+        setScale();   // 1 canvas pixel per CSS pixel
+      }
+      else if (middle > SLOW_MS) stepDown();
     }
 
     function frame(now) {
@@ -724,7 +743,7 @@ var HERO_FIELD = (function () {
       var gap = last ? now - last : 0;
       var dt = last ? Math.min(0.05, gap / 1000) : 1 / 60; // a long pause never makes a jump
       last = now;
-      if (drewLast && !introOn && gap > 0 && gap < 250) checkPace(gap); // skip hiccups like a tab switch
+      if (drewLast && !introOn && !lowPower() && gap > 0 && gap < 250) checkPace(gap); // skip hiccups like a tab switch
       drewLast = false;
       if ((window.devicePixelRatio || 1) !== seenDpr) setScale(); // moved to a screen with another pixel ratio
       var n = Math.ceil(dt * 120 - 1e-6), h = dt / n;
@@ -738,8 +757,8 @@ var HERO_FIELD = (function () {
       if (!busy && now - drawnAt < 29) return;
       render();
       drawnAt = now; drewLast = true;
-      // phones: once everything is at rest, draw one exact still frame and stop the loop
-      if (calm() && !introOn && ptr.pulse <= 0 && settled()) { cancelAnimationFrame(raf); still(); render(); }
+      // phones and low-power mode: once everything is at rest, draw one exact still frame and stop the loop
+      if (hold() && !introOn && ptr.pulse <= 0 && settled()) { cancelAnimationFrame(raf); still(); render(); }
     }
     function run() {
       cancelAnimationFrame(raf); last = 0;
@@ -758,10 +777,10 @@ var HERO_FIELD = (function () {
       ptr.nx = clamp(x / W * 2 - 1, -1, 1); ptr.ny = clamp(y / H * 2 - 1, -1, 1);
     }
     function offPtr() { ptr.on = false; ptr.t = 0; }
-    stage.addEventListener("pointermove", function (e) { if (!calm()) setPtr(e); }); // phones: shards don't follow a finger
+    stage.addEventListener("pointermove", function (e) { if (!hold()) setPtr(e); }); // phones and low-power: shards don't follow the pointer
     stage.addEventListener("pointerdown", function (e) {
       setPtr(e); ptr.pulse = 0.35; // a tap gives a quick push
-      if (calm()) { ptr.on = false; run(); } // phones: only that push, and wake the loop for it
+      if (hold()) { ptr.on = false; run(); } // phones and low-power: only that push, and wake the loop for it
     });
     stage.addEventListener("pointerup", function (e) { if (e.pointerType !== "mouse") offPtr(); });
     stage.addEventListener("pointerleave", offPtr);
@@ -1253,6 +1272,35 @@ var TRANSITION_T1 = (function () {
   // phones: the same 640px line the hero field uses for its phone layout
   var phoneQuery = window.matchMedia("(max-width: 640px)");
 
+
+  // ---------- Low-power mode ----------
+  // Some computers draw the page without the graphics card (no hardware acceleration), so every
+  // frame is painted by the processor and the moving shards get choppy. Low-power mode turns on
+  // once, at load, if WebGL isn't available (a sign there's no graphics card to use), or a few
+  // seconds in, if the hero field measures slow frames even after stepping its quality down.
+  // Then: the hero shards ease in and hold still like on phones, the dividers show already
+  // finished, and <html> gets the class "low-power" for CSS. It never turns back off.
+  var lowPower = false;
+  var dividerPlayers = []; // the T1 players, one per divider (filled under K below)
+
+  // true if WebGL works on the graphics card. failIfMajorPerformanceCaveat makes the browser say
+  // no instead of handing back a slow version that runs on the processor.
+  function hasGraphicsCard() {
+    var test = document.createElement("canvas"), opts = { failIfMajorPerformanceCaveat: true };
+    try { return !!(test.getContext("webgl2", opts) || test.getContext("webgl", opts)); }
+    catch (e) { return false; } // some browsers throw instead of saying no
+  }
+
+  function goLowPower() {
+    if (lowPower) return;
+    lowPower = true;
+    document.documentElement.classList.add("low-power");
+    // dividers that haven't sliced in yet just show finished (at load there are none yet, and
+    // the ones made under K check lowPower themselves)
+    dividerPlayers.forEach(function (t1) { t1.still(); });
+  }
+  if (!hasGraphicsCard()) goLowPower();
+
   function wait(ms) { return new Promise(function (resolve) { setTimeout(resolve, ms); }); }
   function rand(a, b) { return a + Math.random() * (b - a); }
 
@@ -1359,7 +1407,9 @@ var TRANSITION_T1 = (function () {
     stage: document.getElementById("top"),
     avoid: Array.prototype.slice.call(document.querySelector("#top .hero-text").children),
     isReduced: reduced,
-    calm: function () { return phoneQuery.matches; }
+    calm: function () { return phoneQuery.matches; },
+    lowPower: function () { return lowPower; },
+    onSlow: goLowPower
   });
 
 
@@ -1367,11 +1417,10 @@ var TRANSITION_T1 = (function () {
   // Each empty .shard-div box between sections gets a D1 divider (DIVIDER D1 block above),
   // built for the box's exact width and rebuilt when that width changes. Then T1 slices it in
   // once as it scrolls into view (TRANSITION T1 block above); under reduced motion it just shows.
-  var dividerPlayers = [];
   document.querySelectorAll(".shard-div").forEach(function (box) {
     DIVIDER_D1.mount(box);
-    // phones: no slice-in, the finished divider is simply there
-    dividerPlayers.push(TRANSITION_T1.create({ slot: box, isReduced: function () { return reduced() || phoneQuery.matches; } }));
+    // phones and low-power mode: no slice-in, the finished divider is simply there
+    dividerPlayers.push(TRANSITION_T1.create({ slot: box, isReduced: function () { return reduced() || phoneQuery.matches || lowPower; } }));
   });
 
 

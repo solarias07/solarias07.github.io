@@ -108,7 +108,7 @@
 
       <div class="reveal-in">
         <!-- G: open bracket. A top bar runs across; the text hangs from its left end on a spine
-             (a node at each chapter label) and the quick-facts card hangs from its right end. -->
+             (a node at each chapter label). The side column on the right holds my photo, then the quick-facts card. -->
         <div class="about-g">
           <span class="about-corner" aria-hidden="true"></span>
           <div class="about-text">
@@ -118,20 +118,33 @@
             <p><span class="about-label">HOME</span>I grew up in Little Village in Chicago, and being Mexican is a big part of who I am. A lot of that comes from growing up there (my family, the people, the neighborhood, and the food). If you're ever there, Uruapan is the best place for carnitas.</p>
             <p><span class="about-label">THINGS THAT MOVE</span>I've loved things that move my whole life, cars, trains, planes, all of it. When I was young my dad got a 1959 Cadillac so we could work on it together. It's blue-green and it's a really pretty car, I even took it to prom. Since then I've built a go-kart, and now I'm on Offroad Illini, our Baja team, and I can't wait to work on bigger things. I also love music, my favorite artist is Juice WRLD.</p>
           </div>
-          <div class="about-card">
-            <p class="about-card-head" aria-hidden="true">QUICK FACTS</p>
-            <ul class="about-chips" aria-label="Quick facts">
-              <li>First-year, CS + Linguistics</li>
-              <li>Tech that understands everyone</li>
-              <li>Little Village, Chicago</li>
-              <li>Mexican</li>
-              <li>Spanish</li>
-              <li>Designer + orchestrator</li>
-              <li>Offroad Illini (Baja)</li>
-              <li>1959 Cadillac</li>
-              <li>Ramen ranker</li>
-              <li>Juice WRLD</li>
-            </ul>
+          <div class="about-side">
+            <!-- photo with glitch frame: chamfered violet edge, violet offset shadow,
+                 and a brief pink/violet split on hover (the two .split layers are decoration only) -->
+            <div class="about-photo">
+              <div class="photo-edge">
+                <div class="photo-in">
+                  <img src="images/diego-cadillac.jpg" width="900" height="1349" loading="lazy" alt="Diego Arias in a black suit, leaning on the front of a blue-green 1959 Cadillac">
+                  <span class="split sp-p" aria-hidden="true"></span>
+                  <span class="split sp-v" aria-hidden="true"></span>
+                </div>
+              </div>
+            </div>
+            <div class="about-card">
+              <p class="about-card-head" aria-hidden="true">QUICK FACTS</p>
+              <ul class="about-chips" aria-label="Quick facts">
+                <li>First-year, CS + Linguistics</li>
+                <li>Tech that understands everyone</li>
+                <li>Little Village, Chicago</li>
+                <li>Mexican</li>
+                <li>Spanish</li>
+                <li>Designer + orchestrator</li>
+                <li>Offroad Illini (Baja)</li>
+                <li>1959 Cadillac</li>
+                <li>Ramen ranker</li>
+                <li>Juice WRLD</li>
+              </ul>
+            </div>
           </div>
         </div>
       </div>

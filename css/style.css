@@ -259,11 +259,11 @@ a { color: var(--lviolet); }
 
 /* ---------- About: G, open bracket ---------- */
 /* A top bar runs across the whole block. The text hangs from its left end on a spine with a
-   node at each chapter label; the quick-facts card hangs from the bar on the right. */
+   node at each chapter label; the side column on the right holds my photo, then the quick-facts card. */
 .about-g {
   position: relative;
   display: grid; align-items: start; column-gap: 4.5rem;
-  grid-template-columns: minmax(0, 1fr) 20rem; /* text left, card right */
+  grid-template-columns: minmax(0, 1fr) 20rem; /* text left, photo and card right */
 }
 /* the top bar: starts 16px in, where the cut corner ends */
 .about-g::before {
@@ -310,8 +310,48 @@ a { color: var(--lviolet); }
   width: 8px; height: 8px; margin-top: -4px; background: var(--pink);
 }
 
+/* side column: the photo starts level with the text (same top padding), the card sits under it */
+.about-side { padding-top: 2.75rem; }
+
+/* Photo with glitch frame (sample G in the extras demo).
+   Three layers: .about-photo draws the violet offset shadow, .photo-edge is the 2px violet border
+   (a violet box with the photo cut 2px smaller inside it), and .photo-in holds the photo.
+   Both inner layers use the same chamfer, so the border follows the cut corners. */
+.about-photo { filter: drop-shadow(8px 8px 0 var(--dviolet)); }
+.photo-edge { background: var(--violet); padding: 2px; clip-path: var(--chamfer); }
+/* 5:7 frame: a little shorter than the 2:3 photo. object-fit: cover fills it and trims
+   only the empty road at the bottom (30% from the top keeps the face, the car's front and the shoes) */
+.photo-in { position: relative; aspect-ratio: 5 / 7; background: var(--bg); clip-path: var(--chamfer); }
+.photo-in img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 30%; }
+/* The RGB split: two tinted copies of the photo (same crop as the img above) that jump sideways
+   for 0.3 s when you hover. display: none the rest of the time, so their blend mode never adds
+   extra drawing layers (same reason as the CRT screenshots under Projects). */
+.split {
+  display: none;
+  position: absolute; inset: 0; opacity: 0; pointer-events: none;
+  background: url("../images/diego-cadillac.jpg") 50% 30% / cover no-repeat, var(--pink);
+  background-blend-mode: multiply; mix-blend-mode: screen;
+}
+.split.sp-v { background-color: var(--violet); }
+@media (hover: hover) {
+  .about-photo:hover .split { display: block; }
+  .about-photo:hover .sp-p { animation: split-p .3s steps(1); }
+  .about-photo:hover .sp-v { animation: split-v .3s steps(1); }
+}
+/* each copy shows a different band of the photo at each step, then fades out (opacity 0 at rest) */
+@keyframes split-p {
+  0% { opacity: .7; transform: translateX(-7px); clip-path: inset(8% 0 52% 0); }
+  35% { opacity: .7; transform: translateX(5px); clip-path: inset(46% 0 14% 0); }
+  70% { opacity: .5; transform: translateX(-3px); clip-path: inset(0); }
+}
+@keyframes split-v {
+  0% { opacity: .6; transform: translateX(7px); clip-path: inset(40% 0 20% 0); }
+  35% { opacity: .6; transform: translateX(-5px); clip-path: inset(4% 0 60% 0); }
+  70% { opacity: .45; transform: translateX(3px); clip-path: inset(0); }
+}
+
 /* quick-facts card: one chip style for all, so none looks more important */
-.about-card { margin-top: 2px; padding: 30px 24px 34px; background: #17121F; border: 1px solid #2E2742; }
+.about-card { margin-top: 2.5rem; padding: 30px 24px 34px; background: #17121F; border: 1px solid #2E2742; }
 .about-card-head { font: 700 .75rem var(--mono); letter-spacing: .14em; color: var(--green); margin-bottom: 16px; }
 .about-chips { display: flex; flex-wrap: wrap; gap: 10px; list-style: none; margin: 0; padding: 0; }
 .about-chips li {
@@ -544,21 +584,25 @@ a { color: var(--lviolet); }
   /* loadout rows stack: the skill, then its chips underneath */
   .load-row { grid-template-columns: minmax(0, 1fr); }
 }
-/* About in one column: the card moves under the text. The spine runs on past the text into the
-   card, with a node at the card's label like one more chapter, and a foot that closes under the card. */
+/* About in one column: the side column moves under the text, photo first, then the card.
+   The spine runs on past the text beside the photo and the card, with a node at the card's label
+   like one more chapter, and a foot that closes under the card. */
 @media (max-width: 900px) {
   .about-g { grid-template-columns: minmax(0, 1fr); }
   .about-text { padding-bottom: 0; }
   .about-text::after { display: none; }
-  .about-card { --gut: 2.5rem; --gap: 2.5rem; --pad: 24px; position: relative; max-width: 36rem; margin: var(--gap) 0 0 var(--gut); padding-left: var(--pad); }
-  /* spine segment: from the end of the text down to the card's bottom edge (-1px for the border) */
-  .about-card::before {
-    content: ""; position: absolute; left: calc(-1 * var(--gut) - 1px); top: calc(-1 * var(--gap) - 1px); bottom: -1px;
+  .about-side { --gut: 2.5rem; --gap: 2.5rem; position: relative; max-width: 36rem; margin: var(--gap) 0 0 var(--gut); padding-top: 0; }
+  /* the photo keeps its desktop width (no huge photo on tablets); on phones it fills the column */
+  .about-photo { max-width: 20rem; }
+  .about-card { --pad: 24px; position: relative; padding-left: var(--pad); }
+  /* spine segment: from the end of the text down to the card's bottom edge */
+  .about-side::before {
+    content: ""; position: absolute; left: calc(-1 * var(--gut)); top: calc(-1 * var(--gap)); bottom: 0;
     width: 2px; background: var(--dviolet);
   }
   /* foot: from the spine to the card's bottom-left corner */
-  .about-card::after {
-    content: ""; position: absolute; left: calc(-1 * var(--gut) - 1px); bottom: -1px;
+  .about-side::after {
+    content: ""; position: absolute; left: calc(-1 * var(--gut)); bottom: 0;
     width: var(--gut); height: 2px; background: var(--dviolet);
   }
   /* node level with the "QUICK FACTS" label */
@@ -572,7 +616,8 @@ a { color: var(--lviolet); }
   .about-text { --gut: 1.5rem; padding-top: 2.25rem; }
   .about-text p { font-size: 1.0625rem; }
   .about-text p.lede { font-size: 1.375rem; }
-  .about-card { --gut: 1.5rem; --gap: 2rem; --pad: 22px; padding: 26px 22px 30px; }
+  .about-side { --gut: 1.5rem; --gap: 2rem; }
+  .about-card { --pad: 22px; margin-top: 2rem; padding: 26px 22px 30px; }
 }
 @media (max-width: 760px) {
   /* one column, screenshot above the text */
@@ -684,4 +729,5 @@ body::after {
   .armed .slash { transform: none; }               /* slash shown in place */
   .sec-head h2.gl-wait { opacity: 1; }             /* headings shown, no glitch */
   .sec-head h2 .gl { display: none; }
+  .about-photo:hover .split { display: none; }     /* photo: no RGB split, frame and shadow stay */
 }

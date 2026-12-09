@@ -439,6 +439,8 @@ a { color: var(--lviolet); }
   .nav ul a { padding: 0 6px; font-size: .76rem; }
   /* smaller, tighter title labels so the longest one fits on one line at 375px */
   .kicker { font-size: .7rem; letter-spacing: .02em; }
+  /* project cards end 6px early so the 7px violet shadow clears the screen edge */
+  .echo { margin-right: 6px; }
 }
 
 /* ---------- Grain and scanlines over the whole page ---------- */

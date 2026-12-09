@@ -186,9 +186,10 @@ var SHARD_KIT = (function () {
         power law (lots of small, few large). Spots are picked at random
         but kept more often near the edges and corners, near the big
         shards' tails, and never on the text. Each new shard must keep a
-        gap from the others, so nothing clumps. Then a second round of
-        medium and small ones fills the band between the edges and the
-        text, so the field thins out gradually toward the name.
+        gap from the others, so nothing clumps. Then, on screens 768px and
+        wider, a second round of medium and small ones fills the band
+        between the edges and the text, so the field thins out gradually
+        toward the name.
      3. Each shard gets a depth z from 0 (far) to 1 (near). Far ones are
         small, plain violet, dimmer and slower; near ones move most.
 
@@ -346,9 +347,12 @@ var HERO_FIELD = (function () {
     // medium, then small shards, mostly toward the edges and around the big ones
     scatter(Math.round(clamp(A / 38000, 10, 36) * P.density), medMin, medMax, 1.6, medZ, 0.1, density);
     scatter(Math.round(clamp(A / 6000, 55, 180) * P.density), phone ? 8 : 10, medMin, 1.4, smallZ, 0, density);
-    // then extra medium and small ones in the band between the edges and the text
-    scatter(Math.round(clamp(A / 120000, 4, 24) * P.density), medMin, medMax * 0.7, 1.6, medZ, 0.1, band);
-    scatter(Math.round(clamp(A / 24000, 18, 110) * P.density), phone ? 8 : 10, medMin, 1.4, smallZ, 0, band);
+    // then extra medium and small ones in the band between the edges and the text.
+    // Laptop-size screens and up only (768px+): on phones the field stays as light as it was.
+    if (W >= 768) {
+      scatter(Math.round(clamp(A / 120000, 4, 24) * P.density), medMin, medMax * 0.7, 1.6, medZ, 0.1, band);
+      scatter(Math.round(clamp(A / 24000, 18, 110) * P.density), 10, medMin, 1.4, smallZ, 0, band);
+    }
 
     // motion settings for each shard
     var maxLen = 0;

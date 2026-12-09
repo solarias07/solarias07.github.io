@@ -191,6 +191,10 @@ a { color: var(--lviolet); }
 .slash { flex: none; width: 18px; height: 56px; transform-origin: top; }
 .armed .slash { transform: scaleY(0); }
 .armed.open .slash { animation: drop .28s cubic-bezier(.2, .9, .2, 1) forwards; }
+/* When the drop ends, JS adds .settled: the animation is removed and the slash just sits in place.
+   A finished "forwards" animation would keep the browser treating it as moving, which splits the
+   rest of the page into extra layers (see the echo note under Projects). */
+.armed.settled .slash { animation: none; transform: none; }
 @keyframes drop {
   0% { transform: scaleY(0); }
   70% { transform: scaleY(1.04) translateX(2px); }
@@ -273,23 +277,31 @@ a { color: var(--lviolet); }
 
 /* C: afterimage echo. Three colored copies sit behind each card.
    The violet one rests offset as the card's shadow; on hover or focus inside, all three slide out. */
-.echo { position: relative; }
+/* Pink block bug fix: the copies must never show where the card should be. The cause was the
+   hidden glitch layers (F, below): their blend mode made the browser split a card into several
+   layers, and when scrolling fast it could draw the flat pink copy before the card on top of it.
+   Now the glitch layers only exist on hover, and the pink and violet copies are hidden at rest. */
+.echo { position: relative; isolation: isolate; } /* the card and its copies form one group */
 .echo .ghost {
+  --ease: cubic-bezier(.2, .8, .2, 1);
   position: absolute; inset: 0;
   clip-path: var(--chamfer);
-  transition: transform .28s cubic-bezier(.2, .8, .2, 1);
+  transition: transform .28s var(--ease);
 }
-.echo .g1 { background: var(--pink); }
 .echo .g2 { background: var(--dviolet); transform: translate(7px, 7px); transition-delay: .04s; }
-.echo .g3 { background: var(--violet); transition-delay: .08s; }
+/* pink and violet copies: hidden at rest. On the way back, "visibility" waits until the
+   slide has finished (.28s, or .36s for the later copy) before it hides them. */
+.echo .g1 { background: var(--pink); visibility: hidden; transition: transform .28s var(--ease), visibility 0s .28s; }
+.echo .g3 { background: var(--violet); visibility: hidden; transition: transform .28s var(--ease) .08s, visibility 0s .36s; }
+/* out: the copies show at once and slide out (delays are for transform, then visibility) */
 @media (hover: hover) {
-  .echo:hover .g1 { transform: translate(-10px, -6px); }
+  .echo:hover .g1 { transform: translate(-10px, -6px); visibility: visible; transition-delay: 0s, 0s; }
   .echo:hover .g2 { transform: translate(10px, 8px); }
-  .echo:hover .g3 { transform: translate(18px, 14px); }
+  .echo:hover .g3 { transform: translate(18px, 14px); visibility: visible; transition-delay: .08s, 0s; }
 }
-.echo:focus-within .g1 { transform: translate(-10px, -6px); }
+.echo:focus-within .g1 { transform: translate(-10px, -6px); visibility: visible; transition-delay: 0s, 0s; }
 .echo:focus-within .g2 { transform: translate(10px, 8px); }
-.echo:focus-within .g3 { transform: translate(18px, 14px); }
+.echo:focus-within .g3 { transform: translate(18px, 14px); visibility: visible; transition-delay: .08s, 0s; }
 
 /* the card itself: text on the left, screenshot on the right */
 .card {
@@ -339,7 +351,10 @@ a { color: var(--lviolet); }
 .shot img { width: 100%; }
 .tall .shot { justify-self: center; }
 .tall .shot img { width: auto; max-height: 480px; }
+/* display: none until hover: even invisible, the blend layers split the card into extra drawing
+   layers, which caused the pink block (see the echo note above) */
 .crt .layer, .crt .slice {
+  display: none;
   position: absolute; inset: 0;
   background: var(--shot) 0 0 / 100% 100% no-repeat;
   opacity: 0; pointer-events: none;
@@ -360,6 +375,7 @@ a { color: var(--lviolet); }
 }
 @media (hover: hover) {
   .crt:hover::after { opacity: 1; }
+  .crt:hover .layer, .crt:hover .slice { display: block; }
   .crt:hover .tint-p { opacity: .55; transform: translateX(-4px); }
   .crt:hover .tint-v { opacity: .45; transform: translateX(4px); }
   .crt:hover .slice { opacity: 1; }

@@ -283,12 +283,20 @@
     for (var i = 0; i < 28; i++) {
       seed.push({ a: (i / 28) * Math.PI * 2, j: i % 2 ? rand(0.55, 0.75) : rand(1.0, 1.25) });
     }
-    var anim = null;
+    var anim = null, done = false;
+    var slash = section.querySelector(".slash");
+
+    // the slash has dropped: remove its animation so nothing on the page stays "moving"
+    function settle() { section.classList.add("settled"); }
+    slash.addEventListener("animationend", settle);
 
     function finish() {
+      if (done) return; // can be called twice (animation end and the backup timer)
+      done = true;
       if (anim) anim.cancel();
       inner.style.clipPath = "none"; // fully open: drop the clip so no corner stays cut
       section.classList.add("open"); // starts the slash
+      setTimeout(settle, 600);       // backup in case animationend never fires
     }
 
     function open() {
@@ -298,6 +306,9 @@
         { duration: 750, easing: "cubic-bezier(.7, 0, .25, 1)", fill: "forwards" }
       );
       anim.onfinish = finish;
+      // backup: the end state is guaranteed even if the browser never reports the finish
+      // (for example when the tab is hidden mid-animation)
+      setTimeout(finish, 1100);
     }
 
     section.classList.add("armed");

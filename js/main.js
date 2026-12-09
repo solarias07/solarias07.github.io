@@ -99,6 +99,7 @@
   var hero = document.getElementById("top");
   var canvas = document.getElementById("shards");
   var ctx = canvas.getContext("2d");
+  var heroText = hero.querySelector(".hero-text");
   var W = 0, H = 0, shards = [], narrow = false;
   var pointer = { x: 0, y: 0, on: false };
   var heroVisible = false, fieldRaf = 0, assembled = false;
@@ -111,20 +112,48 @@
   var PULL = 0.03;  // spring pulling each shard back home
   var DAMP = 0.8;   // friction: speed is multiplied by this every frame
 
+  // how many shards for a hero this wide: fewer on phones, about 80 on big screens
+  function shardCount(w) {
+    if (w < 700) return 22;
+    if (w < 1600) return 48;
+    return 80;
+  }
+
+  // Wide screens: a random spot anywhere in the hero, but not behind the text.
+  // Returns [x, y] as fractions of the hero's width and height.
+  function wideHome() {
+    var c = canvas.getBoundingClientRect(), t = heroText.getBoundingClientRect();
+    var pad = 40; // room around the text so no shard touches a letter
+    var left = t.left - c.left - pad, right = t.right - c.left + pad;
+    var top = t.top - c.top - pad, bottom = t.bottom - c.top + pad;
+    for (var tries = 0; tries < 30; tries++) {
+      var x = rand(0.02, 0.98) * W, y = rand(0.03, 0.97) * H;
+      var behindText = x > left && x < right && y > top && y < bottom;
+      if (!behindText) return [x / W, y / H];
+    }
+    return [rand(0.8, 0.98), rand(0.1, 0.9)]; // fallback: the right edge
+  }
+
   function makeShards() {
     narrow = W < 700;
-    var count = narrow ? 22 : 44; // fewer shards on phones
+    var count = shardCount(W);
     shards = [];
     for (var i = 0; i < count; i++) {
       var len = rand(14, 46), wid = rand(4, 12);
       // a jagged, stretched 4 or 5 point shard
       var pts = [[-len / 2, rand(-2, 2)], [-len * rand(0, .2), -wid], [len / 2, rand(-wid / 3, wid / 3)], [len * rand(0, .25), wid]];
       if (Math.random() < 0.5) pts.splice(3, 0, [len * .3, wid * .2]);
-      // home spot as a fraction of the hero. Adding two randoms clusters them toward a center.
-      // Wide screens: right side, away from the text. Phones: everywhere, but faded (see draw).
-      var hx = narrow ? 0.5 + (Math.random() + Math.random() - 1) * 0.46
-                      : 0.74 + (Math.random() + Math.random() - 1) * 0.24;
-      var hy = 0.5 + (Math.random() + Math.random() - 1) * 0.42;
+      // home spot as a fraction of the hero.
+      // Phones: adding two randoms clusters them toward the middle; they're faded (see draw).
+      // Wide screens: anywhere in the hero except behind the text.
+      var hx, hy;
+      if (narrow) {
+        hx = 0.5 + (Math.random() + Math.random() - 1) * 0.46;
+        hy = 0.5 + (Math.random() + Math.random() - 1) * 0.42;
+      } else {
+        var home = wideHome();
+        hx = home[0]; hy = home[1];
+      }
       shards.push({
         pts: pts, color: COLORS[i % COLORS.length],
         hx: hx, hy: hy, hr: rand(-1.2, 1.2),
@@ -153,8 +182,8 @@
     W = rect.width; H = rect.height;
     canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0); // draw in CSS pixels
-    // crossing the phone width: rebuild with the right number of shards
-    if (!shards.length || (W < 700) !== narrow) {
+    // a new size bracket (phone, laptop, big screen): rebuild with the right number of shards
+    if (shards.length !== shardCount(W)) {
       makeShards();
       if (assembled || reduced()) placeHome(); else scatter();
     }

@@ -322,6 +322,19 @@ a { color: var(--lviolet); }
 .email-line { margin-top: 28px; font: 400 .95rem var(--mono); color: var(--muted); }
 
 /* ---------- Phones and narrow screens ---------- */
+/* ---------- Big screens ---------- */
+/* From 1240px up the page uses more of the window: wider column, and text that grows
+   slowly with the window (root size 16px at 1240px, about 18.5px at 1920px). */
+@media (min-width: 1240px) {
+  html { font-size: clamp(100%, 50% + .55vw, 118.75%); }
+  .wrap { max-width: min(1320px, 88vw); }
+  .name { font-size: clamp(5.5rem, 6vw, 7.5rem); }
+  .hero-text { max-width: min(860px, 64%); } /* the hero text uses more of the width */
+  .role { font-size: clamp(1.3rem, 1.4vw, 1.6rem); }
+  .boot { max-width: 460px; }
+  .sec-head h2 { font-size: clamp(2.8rem, 3vw, 3.4rem); }
+}
+
 @media (max-width: 860px) {
   .skills-grid { grid-template-columns: minmax(0, 1fr); }
 }

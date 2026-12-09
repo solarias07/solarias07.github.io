@@ -1,5 +1,5 @@
 // main.js: the moving parts of the page.
-// B decrypt name, E boot lines, G shard field, H section reveal, heading glitch-in, HUD nav readout.
+// B decrypt name, E boot lines, G shard field, H section reveal, heading glitch-in, HUD nav readout, console message.
 // Every effect checks for reduced motion first and, if it's on, shows the finished state at once.
 (function () {
   "use strict";
@@ -453,6 +453,17 @@
   window.addEventListener("scroll", queueHud, { passive: true });
   window.addEventListener("resize", queueHud);
   updateHud();
+
+
+  // ---------- Console message ----------
+  // A note for anyone who opens DevTools, styled like the hero's boot lines. Logged once on load.
+  // "%c" tells the console to style the text after it with the CSS string passed next.
+  var CONSOLE_CSS = "font: 700 18px monospace; line-height: 1.6; color: #FF2E63; background: #0E0B16; " +
+    "padding: 6px 12px; border-left: 4px solid #8B5CF6; display: inline-block;";
+  console.log(
+    "%c> user: guest\n> status: looking for a summer internship\n> contact: dsaria@illinois.edu",
+    CONSOLE_CSS
+  );
 
 
   // ---------- Start ----------

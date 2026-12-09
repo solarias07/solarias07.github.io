@@ -204,8 +204,9 @@ a { color: var(--lviolet); }
 }
 .chat-head .sep { color: var(--violet); }
 .chat-head .chan { color: var(--muted); font-weight: 400; }
-#about-text { margin-top: 12px; border-left: 2px solid var(--violet); padding-left: 14px; }
-#about-text p + p { margin-top: 10px; }
+/* body text stays in Inter; 65ch keeps lines a comfortable reading length */
+#about-text { margin-top: 12px; border-left: 2px solid var(--violet); padding-left: 14px; max-width: 65ch; }
+#about-text p + p { margin-top: 14px; } /* clear gap between the 5 paragraphs */
 
 /* ---------- Skills ---------- */
 .skills-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px; align-items: start; }

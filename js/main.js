@@ -1,5 +1,5 @@
 // main.js: the moving parts of the page.
-// B decrypt name, E boot lines, G shard field, H section reveal.
+// B decrypt name, E boot lines, G shard field, H section reveal, heading glitch-in.
 // Every effect checks for reduced motion first and, if it's on, shows the finished state at once.
 (function () {
   "use strict";
@@ -348,6 +348,43 @@
   document.querySelectorAll(".reveal").forEach(setupReveal);
 
 
+  // ---------- Heading glitch-in ----------
+  // Each section heading waits hidden, then flickers in once (0.3 s) the first time it scrolls into view.
+  // The two colored copies are aria-hidden, so screen readers still read the heading text once.
+  var glitchFinishers = []; // one per heading; used if reduced motion turns on mid-way
+
+  function setupGlitch(h2) {
+    if (reduced()) return; // the heading just stays as it is
+    var text = h2.textContent;
+    ["gl gl-p", "gl gl-v"].forEach(function (cls) {
+      var copy = document.createElement("span");
+      copy.className = cls;
+      copy.setAttribute("aria-hidden", "true");
+      copy.textContent = text;
+      h2.appendChild(copy);
+    });
+
+    // when the heading's own animation ends (not a copy's), remove the class so it rests with no animation
+    h2.addEventListener("animationend", function (e) {
+      if (e.target === h2) h2.classList.remove("gl-play");
+    });
+
+    function play() {
+      h2.classList.remove("gl-wait");
+      if (!reduced()) h2.classList.add("gl-play");
+    }
+
+    h2.classList.add("gl-wait");
+    var io = new IntersectionObserver(function (entries) {
+      if (entries[0].isIntersecting) { io.disconnect(); play(); }
+    }, { threshold: 0.6 });
+    io.observe(h2);
+    glitchFinishers.push(function () { io.disconnect(); h2.classList.remove("gl-wait", "gl-play"); });
+  }
+
+  document.querySelectorAll(".sec-head h2").forEach(setupGlitch);
+
+
   // ---------- Scroll progress bar (big screens only) ----------
   // Sets the bar's width to how far down the page you are. No animation, so it's the same with
   // reduced motion. It only runs while the bar is shown (2000px and up, see css/style.css).
@@ -381,6 +418,7 @@
       decrypt();
       bootShowAll();
       revealFinishers.forEach(function (fn) { fn(); });
+      glitchFinishers.forEach(function (fn) { fn(); });
     }
     startField();
   });

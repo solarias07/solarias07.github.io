@@ -202,6 +202,42 @@ a { color: var(--lviolet); }
   100% { transform: scaleY(1); }
 }
 
+/* Heading glitch-in: each section h2 flickers in once when it scrolls into view.
+   JS adds two copies of the heading text (.gl spans, hidden from screen readers): one pink, one violet.
+   .gl-wait keeps the heading hidden until it scrolls in; .gl-play runs the glitch (0.3 s), then JS removes it. */
+.sec-head h2 { position: relative; }
+/* the copies only exist while the glitch plays (display: none otherwise, so their blend mode
+   never splits the page into extra drawing layers; see the echo note under Projects) */
+.sec-head h2 .gl {
+  display: none;
+  position: absolute; inset: 0; white-space: nowrap;
+  opacity: 0; pointer-events: none; mix-blend-mode: screen;
+}
+.sec-head h2 .gl-p { color: var(--pink); }
+.sec-head h2 .gl-v { color: var(--violet); }
+.sec-head h2.gl-wait { opacity: 0; }
+.sec-head h2.gl-play { animation: gl-main .3s steps(1); }
+.sec-head h2.gl-play .gl { display: block; }
+.sec-head h2.gl-play .gl-p { animation: gl-pink .3s steps(1); }
+.sec-head h2.gl-play .gl-v { animation: gl-violet .3s steps(1); }
+@keyframes gl-main {
+  0% { opacity: .35; transform: translateX(3px); }
+  40% { opacity: .8; transform: translateX(-2px); }
+  75% { opacity: 1; transform: none; }
+}
+@keyframes gl-pink {
+  0% { opacity: 1; transform: translate(-7px, -1px); clip-path: inset(0 0 55% 0); }
+  30% { opacity: 1; transform: translate(5px, 1px); clip-path: inset(45% 0 10% 0); }
+  60% { opacity: 1; transform: translate(-3px, 0); clip-path: inset(15% 0 50% 0); }
+  85% { opacity: .6; transform: translate(1px, 0); clip-path: inset(0); }
+}
+@keyframes gl-violet {
+  0% { opacity: 1; transform: translate(7px, 1px); clip-path: inset(50% 0 0 0); }
+  30% { opacity: 1; transform: translate(-5px, -1px); clip-path: inset(5% 0 55% 0); }
+  60% { opacity: 1; transform: translate(3px, 0); clip-path: inset(60% 0 5% 0); }
+  85% { opacity: .6; transform: translate(-1px, 0); clip-path: inset(0); }
+}
+
 /* ---------- About: G, open bracket ---------- */
 /* A top bar runs across the whole block. The text hangs from its left end on a spine with a
    node at each chapter label; the quick-facts card hangs from the bar on the right. */
@@ -622,4 +658,6 @@ body::after {
   .crt .layer, .crt .slice { display: none; }    /* no glitch, only still scanlines */
   .press:hover, .press:active { transform: none; } /* shadow still shrinks, button doesn't travel */
   .armed .slash { transform: none; }               /* slash shown in place */
+  .sec-head h2.gl-wait { opacity: 1; }             /* headings shown, no glitch */
+  .sec-head h2 .gl { display: none; }
 }

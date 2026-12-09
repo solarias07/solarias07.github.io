@@ -348,6 +348,29 @@
   document.querySelectorAll(".reveal").forEach(setupReveal);
 
 
+  // ---------- Scroll progress bar (big screens only) ----------
+  // Sets the bar's width to how far down the page you are. No animation, so it's the same with
+  // reduced motion. It only runs while the bar is shown (2000px and up, see css/style.css).
+  var bar = document.getElementById("scroll-bar");
+  var bigScreen = window.matchMedia("(min-width: 2000px)");
+  var barQueued = false;
+
+  function updateBar() {
+    barQueued = false;
+    if (!bigScreen.matches) return;
+    var max = document.documentElement.scrollHeight - window.innerHeight;
+    var progress = max > 0 ? window.scrollY / max : 0;
+    bar.style.width = (progress * 100).toFixed(2) + "%";
+  }
+  // at most one update per frame, however many scroll events arrive
+  function queueBar() {
+    if (!barQueued) { barQueued = true; requestAnimationFrame(updateBar); }
+  }
+  window.addEventListener("scroll", queueBar, { passive: true });
+  window.addEventListener("resize", queueBar);
+  updateBar();
+
+
   // ---------- Start ----------
   decrypt();
   bootType();

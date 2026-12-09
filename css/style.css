@@ -452,6 +452,46 @@ body::after {
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 
+/* ---------- Big-screen HUD (2000px and up) ---------- */
+/* Decoration for the empty side margins on big monitors: a thin rail with tick marks just outside
+   each content edge, and a slim scroll progress bar along the top. Hidden on smaller screens.
+   pointer-events: none lets every click go through; the rails sit behind the page (z-index -1). */
+.hud-rails, .scroll-bar { display: none; pointer-events: none; }
+@media (min-width: 2000px) {
+  .hud-rails { display: block; position: fixed; inset: var(--nav-h) 0 0 0; z-index: -1; }
+  .rail {
+    position: absolute; top: 0; bottom: 0; width: 18px;
+    --tick: var(--line);                 /* small ticks */
+    --major: rgba(139, 92, 246, .55);    /* longer violet ticks, faint */
+  }
+  /* the wrap is 1320px wide, so its edges are 660px from the middle; the rails sit 40px further out.
+     Each rail is three layers: the line, small ticks every 24px, and a long tick every 120px. */
+  .rail-l {
+    right: calc(50% + 700px);
+    background:
+      linear-gradient(var(--tick), var(--tick)) right top / 1px 100%,
+      repeating-linear-gradient(to bottom, var(--tick) 0 1px, transparent 1px 24px) right top / 8px 100%,
+      repeating-linear-gradient(to bottom, var(--major) 0 2px, transparent 2px 120px) right top / 18px 100%;
+    background-repeat: no-repeat;
+  }
+  .rail-r {
+    left: calc(50% + 700px);
+    background:
+      linear-gradient(var(--tick), var(--tick)) left top / 1px 100%,
+      repeating-linear-gradient(to bottom, var(--tick) 0 1px, transparent 1px 24px) left top / 8px 100%,
+      repeating-linear-gradient(to bottom, var(--major) 0 2px, transparent 2px 120px) left top / 18px 100%;
+    background-repeat: no-repeat;
+  }
+  /* Progress bar: JS sets its width as you scroll (no animation). The gradient is sized to the
+     whole window, so each spot keeps its color and the bar just uncovers more of it.
+     It sits just above the nav (z-index 21) so the nav's background doesn't hide it. */
+  .scroll-bar {
+    display: block; position: fixed; top: 0; left: 0; z-index: 21;
+    width: 0; height: 3px;
+    background: linear-gradient(90deg, var(--pink), var(--violet)) left top / 100vw 100% no-repeat;
+  }
+}
+
 /* ---------- Reduced motion: every animation off, content shown at once ---------- */
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }

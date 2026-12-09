@@ -778,6 +778,28 @@ body::after {
   }
 }
 
+/* ---------- S4 shard cursor (mouse and trackpad only) ---------- */
+/* "pointer: fine" means a mouse or trackpad, so phones and tablets are never affected.
+   Each cursor is written three times: browsers that don't know image-set keep the plain line,
+   newer ones pick the 64px file on sharp screens. The two numbers are the click point
+   (the arrow's tip at 2 2, the hand's fingertip at 12 2); after the comma is the normal cursor
+   to fall back on if the image can't load. Nothing animates, so reduced motion needs no change. */
+@media (pointer: fine) {
+  body {
+    cursor: url("../images/cursor.svg") 2 2, default;
+    cursor: -webkit-image-set(url("../images/cursor.svg") 1x, url("../images/cursor-2x.svg") 2x) 2 2, default;
+    cursor: image-set(url("../images/cursor.svg") 1x, url("../images/cursor-2x.svg") 2x) 2 2, default;
+  }
+  /* the matching hand on links and buttons (.slot is listed because its own rule sets a cursor) */
+  a[href], button, .slot {
+    cursor: url("../images/cursor-hand.svg") 12 2, pointer;
+    cursor: -webkit-image-set(url("../images/cursor-hand.svg") 1x, url("../images/cursor-hand-2x.svg") 2x) 12 2, pointer;
+    cursor: image-set(url("../images/cursor-hand.svg") 1x, url("../images/cursor-hand-2x.svg") 2x) 12 2, pointer;
+  }
+  /* text fields (if any are added later) keep the normal text cursor */
+  input, textarea { cursor: text; }
+}
+
 /* ---------- Reduced motion: every animation off, content shown at once ---------- */
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }

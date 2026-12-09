@@ -76,6 +76,25 @@ a { color: var(--lviolet); }
   font: 500 .85rem var(--mono); color: var(--muted); text-decoration: none;
 }
 .nav ul a:hover { color: var(--text); }
+.nav nav { margin-left: auto; } /* links stay on the right; the readout sits next to the name */
+
+/* HUD nav readout: the link for the section you're in lights up with a pink bar under it */
+.nav ul a { transition: color .15s; }
+.nav ul a::after {
+  content: ""; position: absolute; left: 10px; right: 10px; bottom: 8px; height: 2px;
+  background: var(--pink); transform: scaleX(0); transform-origin: left;
+  transition: transform .2s ease-out;
+}
+.nav ul a[aria-current] { color: var(--text); }
+.nav ul a[aria-current]::after { transform: scaleX(1); }
+/* the readout box, like "02/04 SKILLS" */
+.readout {
+  margin-left: 16px; white-space: nowrap;
+  font: 500 .8rem var(--mono); letter-spacing: .06em; color: var(--text);
+  border: 1px solid var(--violet); padding: 3px 8px;
+}
+.readout .ro-num { color: var(--pink); }
+.readout[hidden] { display: none; }
 
 /* ---------- D. HUD corner brackets (links only) ---------- */
 /* The .br span draws four corner marks with gradients; they snap inward on hover or focus. */
@@ -578,10 +597,15 @@ a { color: var(--lviolet); }
 }
 /* Keep the nav on one compact row. The full-size nav needs about 448px including the page
    padding, so it switches to compact below 460px (it used to switch at 420px and spilled over). */
+/* no room for the readout next to the name and links on phones */
+@media (max-width: 700px) {
+  .readout { display: none; }
+}
 @media (max-width: 460px) {
   .nav-name { font-size: .95rem; }
   .nav ul { gap: 0; }
   .nav ul a { padding: 0 6px; font-size: .76rem; }
+  .nav ul a::after { left: 6px; right: 6px; }
 }
 @media (max-width: 420px) {
   .wrap { padding: 0 14px; }

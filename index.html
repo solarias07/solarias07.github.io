@@ -26,6 +26,10 @@
 <header class="nav">
   <div class="wrap">
     <a class="nav-name" href="#top">Diego Arias</a>
+    <!-- HUD readout: which section you're in, like "02/04 SKILLS". Filled in by js/main.js;
+         hidden until you scroll into a section, and hidden from screen readers (the active link
+         gets aria-current instead). -->
+    <span class="readout" id="readout" aria-hidden="true" hidden><span class="ro-num"></span> <span class="ro-name"></span></span>
     <nav aria-label="Sections">
       <ul>
         <li><a class="hud" href="#about">About<span class="br" aria-hidden="true"></span></a></li>

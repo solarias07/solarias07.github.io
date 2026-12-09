@@ -1,5 +1,5 @@
 // main.js: the moving parts of the page.
-// B decrypt name, E boot lines, G shard field, H section reveal, heading glitch-in.
+// B decrypt name, E boot lines, G shard field, H section reveal, heading glitch-in, HUD nav readout.
 // Every effect checks for reduced motion first and, if it's on, shows the finished state at once.
 (function () {
   "use strict";
@@ -406,6 +406,53 @@
   window.addEventListener("scroll", queueBar, { passive: true });
   window.addEventListener("resize", queueBar);
   updateBar();
+
+
+  // ---------- HUD nav readout ----------
+  // As you scroll, the nav link for the section you're in gets aria-current (CSS lights it up),
+  // and the readout next to the name shows its number and name, like "02/04 SKILLS".
+  // In the hero no section is active, so no link is lit and the readout is hidden.
+  // No animation of its own, so it's the same with reduced motion (CSS turns off the bar's slide).
+  var navLinks = Array.prototype.slice.call(document.querySelectorAll(".nav ul a"));
+  var navSections = navLinks.map(function (a) { return document.querySelector(a.getAttribute("href")); });
+  var readout = document.getElementById("readout");
+  var readNum = readout.querySelector(".ro-num");
+  var readName = readout.querySelector(".ro-name");
+  var activeIndex = -2; // -1 means the hero; -2 means not worked out yet
+  var hudQueued = false;
+
+  function pad(n) { return (n < 10 ? "0" : "") + n; }
+
+  function updateHud() {
+    hudQueued = false;
+    // a section counts as "in" once its top passes 40% of the way down the window
+    var line = window.innerHeight * 0.4;
+    var active = -1;
+    navSections.forEach(function (sec, i) {
+      if (sec.getBoundingClientRect().top <= line) active = i;
+    });
+    // at the very bottom of the page, the last section counts (Contact is too short to reach the line)
+    var atBottom = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2;
+    if (atBottom) active = navSections.length - 1;
+    if (active === activeIndex) return; // nothing changed
+    activeIndex = active;
+
+    navLinks.forEach(function (a, i) {
+      if (i === active) a.setAttribute("aria-current", "location");
+      else a.removeAttribute("aria-current");
+    });
+    if (active < 0) { readout.hidden = true; return; }
+    readNum.textContent = pad(active + 1) + "/" + pad(navLinks.length);
+    readName.textContent = navLinks[active].textContent.toUpperCase();
+    readout.hidden = false;
+  }
+  // at most one update per frame, however many scroll events arrive
+  function queueHud() {
+    if (!hudQueued) { hudQueued = true; requestAnimationFrame(updateHud); }
+  }
+  window.addEventListener("scroll", queueHud, { passive: true });
+  window.addEventListener("resize", queueHud);
+  updateHud();
 
 
   // ---------- Start ----------

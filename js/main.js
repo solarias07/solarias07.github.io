@@ -243,7 +243,7 @@ var HERO_FIELD = (function () {
 
   // ---------- 1. Composition ----------
   // box: the text in canvas px {l, r, t, b}. Returns the shards, far to near.
-  function compose(W, H, box, seed) {
+  function compose(W, H, box, seed, calm) {
     var r = K.rng(seed), out = [];
     function rnd(a, b) { return a + (b - a) * r(); }
     function pick(list) { return list[Math.floor(r() * list.length)]; }
@@ -354,6 +354,16 @@ var HERO_FIELD = (function () {
       scatter(Math.round(clamp(A / 24000, 18, 110) * P.density), 10, medMin, 1.4, smallZ, 0, band);
     }
 
+    // phones: the strip under the buttons gets fewer and smaller shards
+    if (calm) {
+      out = out.filter(function (s) {
+        if (s.y < box.b) return true;              // beside or above the text: unchanged
+        if (s.big) { s.len *= 0.55; return true; }  // the big corner shards stay, smaller
+        s.len *= 0.8;
+        return r() < 0.45;                          // keep about half of the rest
+      });
+    }
+
     // motion settings for each shard
     var maxLen = 0;
     out.forEach(function (s) { maxLen = Math.max(maxLen, s.len); });
@@ -377,6 +387,7 @@ var HERO_FIELD = (function () {
     var canvas = o.canvas, stage = o.stage || canvas.parentNode, ctx = canvas.getContext("2d");
     var reduced = o.isReduced || function () { return window.matchMedia("(prefers-reduced-motion: reduce)").matches; };
     var seed = o.seed || 2026;
+    var calm = o.calm || function () { return false; }; // phones: hold still after the ease-in
     var W = 0, H = 0, dpr = 1, comp = { shards: [], box: { l: 0, r: 0, t: 0, b: 0 }, fx: 0, fy: 0, clear: null };
     var text = { l: 0, r: 0, t: 0, b: 0 }; // the text itself, without the open space around it
     var ptr = { x: 0, y: 0, nx: 0, ny: 0, vx: 0, vy: 0, t: 0, on: false, pulse: 0 };
@@ -405,7 +416,7 @@ var HERO_FIELD = (function () {
       W = c.width; H = c.height; text = box;
       dpr = Math.min(2, window.devicePixelRatio || 1); // sharp on retina, capped so big screens stay cheap
       canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
-      comp = compose(W, H, box, seed);
+      comp = compose(W, H, box, seed, calm());
       still();
       render();
     }
@@ -438,6 +449,7 @@ var HERO_FIELD = (function () {
     // one small time step of h seconds
     function sim(h) {
       clock += h;
+      var hold = calm(); // phones: no idle drift, turn or glint wave
       if (introOn) { introT += h; if (introT > introEnd) introOn = false; }
       ptr.pulse = Math.max(0, ptr.pulse - h);
       var decay = Math.exp(-h * 7); ptr.vx *= decay; ptr.vy *= decay;
@@ -455,18 +467,18 @@ var HERO_FIELD = (function () {
       var B = comp.box;
       // the glint wave: a soft band moving left to right
       var wave = -1;
-      if (P.sweep && !introOn) { var wp = (clock % P.sweep) / 2.4; if (wp < 1) wave = -0.15 + wp * 1.3; }
+      if (P.sweep && !introOn && !hold) { var wp = (clock % P.sweep) / 2.4; if (wp < 1) wave = -0.15 + wp * 1.3; }
 
       var list = comp.shards;
       for (var i = 0; i < list.length; i++) {
         var s = list[i];
         if (introOn && introT < s.wait) continue;
-        var ph = clock * s.w + s.ph, amp = P.drift * (0.35 + 0.65 * s.z);
+        var ph = clock * s.w + s.ph, amp = (hold ? 0 : P.drift) * (0.35 + 0.65 * s.z);
         var sn = Math.sin(ph), cs = Math.cos(ph * 0.71 + 1.3);
         var gx = s.ux * amp * sn - s.uy * amp * 0.45 * cs - cam.x * P.parallax * s.depth;
         var gy = s.uy * amp * sn + s.ux * amp * 0.45 * cs - cam.y * P.parallax * 0.7 * s.depth;
         var ax = k * (gx - s.px) - c * s.vx, ay = k * (gy - s.py) - c * s.vy;
-        var ar = kr * (P.spin * (0.4 + 0.6 * s.z) * Math.sin(ph * 0.8 + s.ph) - s.pr) - cr * s.vr;
+        var ar = kr * ((hold ? 0 : P.spin) * (0.4 + 0.6 * s.z) * Math.sin(ph * 0.8 + s.ph) - s.pr) - cr * s.vr;
         var tf = 0, X = s.x + s.px, Y = s.y + s.py;
 
         if (active) {
@@ -537,6 +549,17 @@ var HERO_FIELD = (function () {
       M.sy = 1;
     }
 
+    // true once every shard is back home and still
+    function settled() {
+      var list = comp.shards;
+      for (var i = 0; i < list.length; i++) {
+        var s = list[i];
+        if (Math.abs(s.px) + Math.abs(s.py) + 0.1 * (Math.abs(s.vx) + Math.abs(s.vy)) > 0.08) return false;
+        if (Math.abs(s.pr) + Math.abs(s.tilt) + 0.05 * (Math.abs(s.vr) + Math.abs(s.vt)) > 0.004) return false;
+      }
+      return true;
+    }
+
     function frame(now) {
       raf = requestAnimationFrame(frame);
       var dt = last ? Math.min(0.05, (now - last) / 1000) : 1 / 60; // a long pause never makes a jump
@@ -544,6 +567,8 @@ var HERO_FIELD = (function () {
       var n = Math.ceil(dt * 120 - 1e-6), h = dt / n;
       for (var i = 0; i < n; i++) sim(h);
       render();
+      // phones: once everything is at rest, draw one exact still frame and stop the loop
+      if (calm() && !introOn && ptr.pulse <= 0 && settled()) { cancelAnimationFrame(raf); still(); render(); }
     }
     function run() {
       cancelAnimationFrame(raf); last = 0;
@@ -562,8 +587,11 @@ var HERO_FIELD = (function () {
       ptr.nx = clamp(x / W * 2 - 1, -1, 1); ptr.ny = clamp(y / H * 2 - 1, -1, 1);
     }
     function offPtr() { ptr.on = false; ptr.t = 0; }
-    stage.addEventListener("pointermove", setPtr);
-    stage.addEventListener("pointerdown", function (e) { setPtr(e); ptr.pulse = 0.35; }); // a tap gives a quick push
+    stage.addEventListener("pointermove", function (e) { if (!calm()) setPtr(e); }); // phones: shards don't follow a finger
+    stage.addEventListener("pointerdown", function (e) {
+      setPtr(e); ptr.pulse = 0.35; // a tap gives a quick push
+      if (calm()) { ptr.on = false; run(); } // phones: only that push, and wake the loop for it
+    });
     stage.addEventListener("pointerup", function (e) { if (e.pointerType !== "mouse") offPtr(); });
     stage.addEventListener("pointerleave", offPtr);
     stage.addEventListener("pointercancel", offPtr);
@@ -1046,6 +1074,8 @@ var TRANSITION_T1 = (function () {
   // ---------- Reduced motion ----------
   var motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
   function reduced() { return motionQuery.matches; }
+  // phones: the same 640px line the hero field uses for its phone layout
+  var phoneQuery = window.matchMedia("(max-width: 640px)");
 
   function wait(ms) { return new Promise(function (resolve) { setTimeout(resolve, ms); }); }
   function rand(a, b) { return a + Math.random() * (b - a); }
@@ -1145,7 +1175,8 @@ var TRANSITION_T1 = (function () {
     canvas: document.getElementById("shards"),
     stage: document.getElementById("top"),
     avoid: Array.prototype.slice.call(document.querySelector("#top .hero-text").children),
-    isReduced: reduced
+    isReduced: reduced,
+    calm: function () { return phoneQuery.matches; }
   });
 
 

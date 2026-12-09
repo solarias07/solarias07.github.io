@@ -286,19 +286,24 @@ a { color: var(--lviolet); }
   content: ""; position: absolute; left: 0; bottom: 0; width: 18px; height: 2px;
   background: var(--dviolet);
 }
+/* each chapter is a label plus a paragraph. The label is its own element (a small h3, so a
+   screen reader reads it apart from the sentence), but both sit inline so the label still
+   starts the paragraph's first line. */
+.about-chap p { display: inline; }
 /* body text stays in Inter; 64ch keeps lines a comfortable reading length */
-.about-text p { max-width: 64ch; font-size: 1.125rem; line-height: 1.8; color: var(--soft); }
+.about-chap { max-width: 64ch; font-size: 1.125rem; line-height: 1.8; color: var(--soft); }
 /* each chapter: equal space above and below, with a thin divider line on top */
-.about-text p { padding: .85em 0; border-top: 1px solid var(--line); }
-.about-text p:first-child { padding-top: 0; border-top: 0; }
-.about-text p:last-child { padding-bottom: 0; }
-/* the first paragraph is the big "Hey" header */
-.about-text p.lede {
+.about-chap { padding: .85em 0; border-top: 1px solid var(--line); }
+.about-chap:first-child { padding-top: 0; border-top: 0; }
+.about-chap:last-child { padding-bottom: 0; }
+/* the first chapter is the big "Hey" header */
+.about-chap.lede {
   max-width: 36ch; padding-bottom: 1.1em;
   font-size: clamp(1.375rem, 1vw + .625rem, 1.875rem); line-height: 1.45; color: var(--text);
 }
 /* chapter label at the start of each paragraph */
 .about-label {
+  display: inline; /* an h3 is a block by default; inline keeps it on the paragraph's first line */
   position: relative; white-space: nowrap;
   font: 700 .6875rem/1 var(--mono); letter-spacing: .14em; color: var(--pink);
   margin-right: 12px; vertical-align: 2px;
@@ -614,8 +619,8 @@ a { color: var(--lviolet); }
 }
 @media (max-width: 640px) {
   .about-text { --gut: 1.5rem; padding-top: 2.25rem; }
-  .about-text p { font-size: 1.0625rem; }
-  .about-text p.lede { font-size: 1.375rem; }
+  .about-chap { font-size: 1.0625rem; }
+  .about-chap.lede { font-size: 1.375rem; }
   .about-side { --gut: 1.5rem; --gap: 2rem; }
   .about-card { --pad: 22px; margin-top: 2rem; padding: 26px 22px 30px; }
 }

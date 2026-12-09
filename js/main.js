@@ -289,6 +289,9 @@
   // ---------- H. Jagged section reveal ----------
   // Each .reveal section's content opens through a growing jagged shape the first time
   // it scrolls into view, then the slash beside its heading drops in.
+  // Nothing is hidden up front: content is only hidden once the observer has reported that the
+  // section is still below the window, and that same observer opens it. So if JS fails or the
+  // observer never runs, every section simply stays visible.
   var revealFinishers = []; // one per section; used if reduced motion turns on mid-way
 
   // A jagged polygon around the center. r is the radius in percent of the box.
@@ -335,21 +338,43 @@
       setTimeout(finish, 1100);
     }
 
-    section.classList.add("armed");
-    inner.style.clipPath = jagged(1, seed);
-    // watch the section, not the clipped content (clipped content barely counts as visible)
+    var armed = false, firstReport = true;
+
+    // hide the content (and the slash) until it opens
+    function arm() {
+      armed = true;
+      section.classList.add("armed");
+      inner.style.clipPath = jagged(1, seed);
+    }
+
+    // Watch the section, not the clipped content (clipped content barely counts as visible).
+    // The first report decides: a section already on screen or above it (say, after a reload
+    // halfway down) is left as it is; only one still below the window gets hidden and waits.
     var io = new IntersectionObserver(function (entries) {
-      if (entries[0].isIntersecting) { io.disconnect(); open(); }
-    }, { rootMargin: "0px 0px -15% 0px" });
+      var e = entries[0];
+      if (firstReport) {
+        firstReport = false;
+        var below = !e.isIntersecting && e.boundingClientRect.top > 0;
+        if (below && !reduced()) arm(); else io.disconnect();
+        return;
+      }
+      if (e.isIntersecting) { io.disconnect(); open(); }
+    });
     io.observe(section);
-    revealFinishers.push(function () { io.disconnect(); finish(); });
+    revealFinishers.push(function () { io.disconnect(); if (armed) finish(); });
   }
 
   document.querySelectorAll(".reveal").forEach(setupReveal);
+  // printing (or saving as PDF) shows every section open, even ones never scrolled to
+  window.addEventListener("beforeprint", function () {
+    revealFinishers.forEach(function (fn) { fn(); });
+  });
 
 
   // ---------- Heading glitch-in ----------
-  // Each section heading waits hidden, then flickers in once (0.3 s) the first time it scrolls into view.
+  // Each section heading flickers once (0.3 s) the first time it scrolls into view.
+  // The heading is never hidden: it's visible from the start, and the flicker only plays on top.
+  // So if JS fails or the observer never fires, the heading is simply there.
   // The two colored copies are aria-hidden, so screen readers still read the heading text once.
   var glitchFinishers = []; // one per heading; used if reduced motion turns on mid-way
 
@@ -370,16 +395,14 @@
     });
 
     function play() {
-      h2.classList.remove("gl-wait");
       if (!reduced()) h2.classList.add("gl-play");
     }
 
-    h2.classList.add("gl-wait");
     var io = new IntersectionObserver(function (entries) {
       if (entries[0].isIntersecting) { io.disconnect(); play(); }
     }, { threshold: 0.6 });
     io.observe(h2);
-    glitchFinishers.push(function () { io.disconnect(); h2.classList.remove("gl-wait", "gl-play"); });
+    glitchFinishers.push(function () { io.disconnect(); h2.classList.remove("gl-play"); });
   }
 
   document.querySelectorAll(".sec-head h2").forEach(setupGlitch);

@@ -223,7 +223,8 @@ a { color: var(--lviolet); }
 
 /* Heading glitch-in: each section h2 flickers in once when it scrolls into view.
    JS adds two copies of the heading text (.gl spans, hidden from screen readers): one pink, one violet.
-   .gl-wait keeps the heading hidden until it scrolls in; .gl-play runs the glitch (0.3 s), then JS removes it. */
+   The heading itself is always visible (no hidden "waiting" state, so it shows even without JS).
+   .gl-play runs the glitch (0.3 s) when it scrolls in, then JS removes it. */
 .sec-head h2 { position: relative; }
 /* the copies only exist while the glitch plays (display: none otherwise, so their blend mode
    never splits the page into extra drawing layers; see the echo note under Projects) */
@@ -234,7 +235,6 @@ a { color: var(--lviolet); }
 }
 .sec-head h2 .gl-p { color: var(--pink); }
 .sec-head h2 .gl-v { color: var(--violet); }
-.sec-head h2.gl-wait { opacity: 0; }
 .sec-head h2.gl-play { animation: gl-main .3s steps(1); }
 .sec-head h2.gl-play .gl { display: block; }
 .sec-head h2.gl-play .gl-p { animation: gl-pink .3s steps(1); }
@@ -727,7 +727,6 @@ body::after {
   .crt .layer, .crt .slice { display: none; }    /* no glitch, only still scanlines */
   .press:hover, .press:active { transform: none; } /* shadow still shrinks, button doesn't travel */
   .armed .slash { transform: none; }               /* slash shown in place */
-  .sec-head h2.gl-wait { opacity: 1; }             /* headings shown, no glitch */
-  .sec-head h2 .gl { display: none; }
+  .sec-head h2 .gl { display: none; }             /* headings: no glitch copies */
   .about-photo:hover .split { display: none; }     /* photo: no RGB split, frame and shadow stay */
 }

@@ -125,9 +125,8 @@ var SHARD_KIT = (function () {
     ctx.rotate(s.ang + m.dr);
     ctx.scale(k * m.sx, k * m.sy * (s.flip ? -1 : 1));
     ctx.beginPath();
-    list.forEach(function (p, i) {
-      if (i) ctx.lineTo(p[0] - 50, p[1]); else ctx.moveTo(p[0] - 50, p[1]);
-    });
+    ctx.moveTo(list[0][0] - 50, list[0][1]);
+    for (var i = 1; i < list.length; i++) ctx.lineTo(list[i][0] - 50, list[i][1]); // a plain loop: nothing new is made each frame
     ctx.closePath();
     ctx.restore(); // the path keeps its place; only the transform is undone
   }
@@ -206,7 +205,12 @@ var SHARD_KIT = (function () {
      wave crosses every 9 s. Shards pushed onto the text slide back off.
      The loop takes small fixed steps (120 per second) whatever the
      screen's refresh rate, and stops when the hero is off screen or the
-     tab is hidden.
+     tab is hidden. While the page is scrolling and less than 30% of the
+     hero is on screen, it keeps moving the shards but skips drawing them.
+
+   Cost: the canvas is drawn at no more than 1.5 canvas pixels per CSS
+   pixel (MAX_DPR), and the soft fade at its bottom is erased inside the
+   canvas, so the browser never has to mask a large canvas every frame.
    ====================================================================== */
 var HERO_FIELD = (function () {
   "use strict";
@@ -229,6 +233,18 @@ var HERO_FIELD = (function () {
     easeIn: 1.8,                  // H1's ease-in: seconds per shard
     pull: 0.14, turn: 0.25        // H1's ease-in: how far toward the name it starts, and how turned
   };
+
+  // Canvas pixels per CSS pixel, at most. On a sharp (2x) screen the shards are drawn at 1.5x and
+  // stretched to fit: a 2x canvas holds 1.78 times as many pixels, and the graphics card has to
+  // fill all of them on every frame. 1.5 still looks sharp; 1.25 made the small shards look soft.
+  var MAX_DPR = 1.5;
+
+  // The fade over the field's bottom 64px (it used to be a CSS mask on the canvas): how much of
+  // the field still shows at each distance from the bottom edge, on a smooth S-curve, so there is
+  // no visible line where the fade starts. [px above the bottom, share still showing]
+  var FADE = [[64, 1], [59, .995], [53, .965], [48, .896], [43, .79], [37, .653], [32, .5],
+              [27, .347], [21, .21], [16, .104], [11, .035], [5, .005], [0, 0]];
+  var FADE_H = 64;
 
   function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
   function outCubic(t) { t = clamp(t, 0, 1); var u = 1 - t; return 1 - u * u * u; }
@@ -394,6 +410,9 @@ var HERO_FIELD = (function () {
     var cam = { x: 0, y: 0, vx: 0, vy: 0 };
     var clock = 0, introT = 0, introOn = false, introEnd = 0, started = false;
     var visible = false, raf = 0, last = 0;
+    var shown = 0;      // how much of the hero is on screen, 0 to 1 (from the IntersectionObserver below)
+    var scrolledAt = 0; // when the page last scrolled, in ms
+    var fade = null;    // the bottom fade's gradient, made once per layout
     var M = { dx: 0, dy: 0, dr: 0, sx: 1, sy: 1 }; // reused motion object for SHARD_KIT.trace
 
     function still() {
@@ -414,8 +433,11 @@ var HERO_FIELD = (function () {
       });
       if (box.l === Infinity) box = { l: c.width / 2, r: c.width / 2, t: c.height / 2, b: c.height / 2 };
       W = c.width; H = c.height; text = box;
-      dpr = Math.min(2, window.devicePixelRatio || 1); // sharp on retina, capped so big screens stay cheap
+      dpr = Math.min(MAX_DPR, window.devicePixelRatio || 1);
       canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
+      // the bottom fade, as a gradient of how much to erase (1 minus how much still shows)
+      fade = ctx.createLinearGradient(0, H - FADE_H, 0, H);
+      FADE.forEach(function (f) { fade.addColorStop(1 - f[0] / FADE_H, "rgba(0, 0, 0, " + (1 - f[1]) + ")"); });
       comp = compose(W, H, box, seed, calm());
       still();
       render();
@@ -546,6 +568,12 @@ var HERO_FIELD = (function () {
       // (Erasing once is much cheaper for the graphics card than clipping every shard to "the
       // canvas minus the box", which is what this used to do.)
       ctx.clearRect(text.l, text.t, text.r - text.l, text.b - text.t);
+      // and fade out the bottom 64px: "destination-out" erases what's already drawn, by as much as
+      // the gradient says at each height
+      ctx.globalCompositeOperation = "destination-out";
+      ctx.fillStyle = fade;
+      ctx.fillRect(0, H - FADE_H, W, FADE_H);
+      ctx.globalCompositeOperation = "source-over";
       M.sy = 1;
     }
 
@@ -566,6 +594,8 @@ var HERO_FIELD = (function () {
       last = now;
       var n = Math.ceil(dt * 120 - 1e-6), h = dt / n;
       for (var i = 0; i < n; i++) sim(h);
+      // mid-scroll with most of the hero gone: keep the motion going, but don't spend a frame drawing it
+      if (shown < 0.3 && now - scrolledAt < 150) return;
       render();
       // phones: once everything is at rest, draw one exact still frame and stop the loop
       if (calm() && !introOn && ptr.pulse <= 0 && settled()) { cancelAnimationFrame(raf); still(); render(); }
@@ -606,13 +636,18 @@ var HERO_FIELD = (function () {
     watch.observe(canvas);
     (o.avoid || []).forEach(function (el) { watch.observe(el); });
 
-    // run only while the hero is on screen and the tab is open
+    // run only while the hero is on screen and the tab is open. The thresholds make the observer
+    // report again when 30% of the hero comes on or goes off screen, so "shown" stays current.
     new IntersectionObserver(function (entries) {
-      visible = entries[0].isIntersecting;
+      var e = entries[entries.length - 1];
+      shown = e.intersectionRatio;
+      var was = visible;
+      visible = e.isIntersecting;
       if (visible && !started) { started = true; if (!reduced()) startIntro(); }
-      run();
-    }).observe(stage);
+      if (visible !== was) run(); // only start or stop the loop when it comes on or goes off screen
+    }, { threshold: [0, 0.3] }).observe(stage);
     document.addEventListener("visibilitychange", run);
+    window.addEventListener("scroll", function () { scrolledAt = performance.now(); }, { passive: true });
 
     layout();
     return {

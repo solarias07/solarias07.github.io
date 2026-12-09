@@ -128,13 +128,21 @@ a { color: var(--lviolet); }
 }
 
 /* ---------- J. Press-into-shadow buttons ---------- */
-/* The violet shadow is a drop-shadow on the link, because the face's clip-path would cut off a box-shadow. */
-.btn-row { display: flex; flex-wrap: wrap; gap: 18px 22px; }
+/* The violet shadow is a chamfered copy of the button (::before) drawn behind the face.
+   It used to be a drop-shadow filter, but a filter also shadows the focus ring and the
+   corner brackets, which drew a second, violet ring under them. */
 .press {
+  position: relative; isolation: isolate; /* keeps the shadow layer behind this button only */
   display: inline-block; text-decoration: none;
   font: 600 1rem var(--head); letter-spacing: .02em;
-  filter: drop-shadow(5px 5px 0 var(--dviolet));
-  transition: transform .1s ease-out, filter .1s ease-out;
+  transition: transform .1s ease-out;
+}
+.press::before {
+  content: ""; position: absolute; inset: 0; z-index: -1;
+  background: var(--dviolet);
+  clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
+  transform: translate(5px, 5px);
+  transition: transform .1s ease-out;
 }
 .press .face {
   display: flex; align-items: center; min-height: 44px;
@@ -144,10 +152,37 @@ a { color: var(--lviolet); }
 }
 .press.small { font-size: .92rem; }
 .press.small .face { padding: 8px 16px; }
+/* the button moves toward its shadow and the shadow moves back by the same amount, so the shadow stays put */
 @media (hover: hover) {
-  .press:hover { transform: translate(2px, 2px); filter: drop-shadow(3px 3px 0 var(--dviolet)); }
+  .press:hover { transform: translate(2px, 2px); }
+  .press:hover::before { transform: translate(3px, 3px); }
 }
-.press:active { transform: translate(5px, 5px); filter: drop-shadow(0 0 0 var(--dviolet)); }
+.press:active { transform: translate(5px, 5px); }
+.press:active::before { transform: none; }
+
+/* Hero actions (A1c): a 3-column grid as wide as the boot lines above it (js/main.js sets
+   --boot-w from the boot block's real width; 18rem until then). The pink button spans all
+   three columns; Email, GitHub and LinkedIn take one each, so the left and right edges
+   line up with the boot lines and the hero text reads as one column. */
+.acts {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px 12px;
+  width: var(--boot-w, 18rem); max-width: 100%;
+}
+.acts .main { grid-column: 1 / -1; }
+.acts .face { justify-content: center; padding: 10px 6px; transition: background .12s; }
+/* Violet outline: two chamfered layers, as on the project cards. The face is violet and a
+   background-colored copy 2px smaller sits inside it. Hovered or pressed, the outline turns pink. */
+.acts .press.line .face { position: relative; color: var(--text); background: var(--violet); }
+.acts .press.line .face::before {
+  content: ""; position: absolute; inset: 2px; z-index: -1; background: var(--bg);
+  clip-path: polygon(9px 0, 100% 0, 100% calc(100% - 9px), calc(100% - 9px) 100%, 0 100%, 0 9px);
+}
+.acts .press.line:active .face { background: var(--pink); }
+@media (hover: hover) {
+  .acts .press.line:hover .face { background: var(--pink); }
+}
+/* phones: the full column width */
+@media (max-width: 640px) { .acts { width: 100%; } }
 
 /* ---------- Hero ---------- */
 .hero {

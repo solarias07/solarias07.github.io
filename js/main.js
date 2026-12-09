@@ -1133,6 +1133,13 @@ var TRANSITION_T1 = (function () {
   // typed letter, and the shard field, which keeps off the block, would redo its layout each time.
   bootRows.forEach(function (li, i) { li.querySelector(".txt").style.width = bootTexts[i].length + "ch"; });
 
+  // Hero actions (A1c): size the button block to the boot lines' real width, and keep it in
+  // step when that width changes (the font grows with the window on big screens).
+  var acts = document.getElementById("acts");
+  function fitActs() { acts.style.setProperty("--boot-w", boot.getBoundingClientRect().width + "px"); }
+  fitActs();
+  new ResizeObserver(fitActs).observe(boot);
+
   function bootShowAll() {
     bootToken++;
     boot.classList.remove("typing");

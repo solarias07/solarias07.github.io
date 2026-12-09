@@ -207,10 +207,24 @@ var SHARD_KIT = (function () {
      screen's refresh rate, and stops when the hero is off screen or the
      tab is hidden. While the page is scrolling and less than 30% of the
      hero is on screen, it keeps moving the shards but skips drawing them.
+     When only the slow drift is left (pointer still, nothing pushed), it
+     draws 30 frames a second instead of every frame.
 
-   Cost: the canvas is drawn at no more than 1.5 canvas pixels per CSS
-   pixel (MAX_DPR), and the soft fade at its bottom is erased inside the
-   canvas, so the browser never has to mask a large canvas every frame.
+   Cost:
+     Sprites. Each shard is drawn once, at home, into a hidden "sprite
+     sheet" canvas (edge, body, grain and inlay together). Every frame
+     only copies those pictures onto the hero canvas with drawImage,
+     moved, turned and squashed by one transform. No outlines or grain
+     are filled per frame, which was the slow part for the graphics card.
+     The sprites are redrawn only when the layout, size or pixel ratio
+     changes.
+     The canvas is drawn at no more than 1.5 canvas pixels per CSS pixel
+     (MAX_DPR), and the soft fade at its bottom is erased inside the
+     canvas, so the browser never has to mask a large canvas every frame.
+     Adaptive quality: after the ease-in it keeps timing its frames. If
+     the middle frame time of 60 is over 20 ms, it steps down once: 1
+     canvas pixel per CSS pixel, then, if still slow, about 40% fewer
+     small chips. It never steps back up.
    ====================================================================== */
 var HERO_FIELD = (function () {
   "use strict";
@@ -245,6 +259,9 @@ var HERO_FIELD = (function () {
   var FADE = [[64, 1], [59, .995], [53, .965], [48, .896], [43, .79], [37, .653], [32, .5],
               [27, .347], [21, .21], [16, .104], [11, .035], [5, .005], [0, 0]];
   var FADE_H = 64;
+
+  var SLOW_MS = 20, SAMPLES = 60;      // adaptive quality: step down if the middle of 60 frame times is over 20 ms
+  var SHEET_W = 2048, SHEET_MAX = 4096; // sprite sheet width, and the most height one sheet gets
 
   function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
   function outCubic(t) { t = clamp(t, 0, 1); var u = 1 - t; return 1 - u * u * u; }
@@ -369,6 +386,8 @@ var HERO_FIELD = (function () {
       scatter(Math.round(clamp(A / 120000, 4, 24) * P.density), medMin, medMax * 0.7, 1.6, medZ, 0.1, band);
       scatter(Math.round(clamp(A / 24000, 18, 110) * P.density), 10, medMin, 1.4, smallZ, 0, band);
     }
+    // the small chips (shorter than the medium ones): the adaptive quality may leave some out
+    out.forEach(function (s) { s.chip = !s.big && s.len < medMin; });
 
     // phones: the strip under the buttons gets fewer and smaller shards
     if (calm) {
@@ -413,7 +432,12 @@ var HERO_FIELD = (function () {
     var shown = 0;      // how much of the hero is on screen, 0 to 1 (from the IntersectionObserver below)
     var scrolledAt = 0; // when the page last scrolled, in ms
     var fade = null;    // the bottom fade's gradient, made once per layout
-    var M = { dx: 0, dy: 0, dr: 0, sx: 1, sy: 1 }; // reused motion object for SHARD_KIT.trace
+    var sheets = [];    // the sprite sheets: hidden canvases holding every shard's pictures
+    var cap = MAX_DPR;  // canvas pixels per CSS pixel, at most (adaptive quality can drop it to 1)
+    var thin = false;   // true once adaptive quality has left out some of the small chips
+    var seenDpr = 0;    // the screen's pixel ratio the sprites were made for
+    var fast = false;   // true while some shard moves faster than the idle drift
+    var drawnAt = 0, drewLast = false, times = []; // the 30 fps idle pace, and the frame time check
 
     function still() {
       introOn = false;
@@ -433,14 +457,96 @@ var HERO_FIELD = (function () {
       });
       if (box.l === Infinity) box = { l: c.width / 2, r: c.width / 2, t: c.height / 2, b: c.height / 2 };
       W = c.width; H = c.height; text = box;
-      dpr = Math.min(MAX_DPR, window.devicePixelRatio || 1);
-      canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
       // the bottom fade, as a gradient of how much to erase (1 minus how much still shows)
       fade = ctx.createLinearGradient(0, H - FADE_H, 0, H);
       FADE.forEach(function (f) { fade.addColorStop(1 - f[0] / FADE_H, "rgba(0, 0, 0, " + (1 - f[1]) + ")"); });
       comp = compose(W, H, box, seed, calm());
+      if (thin) thinOut();
       still();
+      setScale();
       render();
+    }
+
+    // size the canvas for the screen's pixel ratio (at most cap) and make the sprites to match
+    function setScale() {
+      seenDpr = window.devicePixelRatio || 1;
+      dpr = Math.min(cap, seenDpr);
+      canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
+      makeSprites();
+      times = []; // start the frame time check over at the new size
+    }
+
+    // leave out about 40% of the small chips, picked by a fixed seed so it's the same ones every time
+    function thinOut() {
+      var r = K.rng(seed + 1);
+      comp.shards = comp.shards.filter(function (s) { return !s.chip || r() >= 0.4; });
+    }
+
+    // adaptive quality: frames are slow, so draw fewer canvas pixels first, then fewer chips.
+    // It never steps back up.
+    function stepDown() {
+      if (cap > 1 && (window.devicePixelRatio || 1) > 1) cap = 1;
+      else if (!thin) { thin = true; thinOut(); }
+      else return; // already as light as it goes while still looking like the same field
+      setScale();
+    }
+
+    // ---------- Sprites ----------
+    // Each shard is drawn once, at home, into a hidden sprite sheet: its full look ("main": violet
+    // edge, pink body, grain, green inlay), and for near shards two plain outlines, "sil" in violet
+    // (the wider edge while it tilts) and "flash" in pale pink (the glint). Its opacity is baked in,
+    // so a resting shard copied onto the hero looks exactly as if it were drawn there layer by layer.
+    function makeSprites() {
+      var all = [];
+      comp.shards.forEach(function (s) {
+        // the shard's box on the hero canvas, in canvas pixels, with room for its violet edge
+        var off = s.far ? 0 : K.edgeOffset(s.len), l = Infinity, t = Infinity, r = -Infinity, b = -Infinity;
+        K.SHAPES[s.shape].pts.forEach(function (p) {
+          var q = K.toPage(s, p);
+          l = Math.min(l, q[0]); t = Math.min(t, q[1]); r = Math.max(r, q[0] + off); b = Math.max(b, q[1] + off);
+        });
+        var ox = Math.floor(l * dpr) - 2, oy = Math.floor(t * dpr) - 2; // 2px of clear border all round
+        var w = Math.ceil(r * dpr) + 2 - ox, h = Math.ceil(b * dpr) + 2 - oy;
+        s.sprite = {};
+        (s.far ? ["main"] : ["main", "sil", "flash"]).forEach(function (kind) {
+          // qx, qy: the sprite's corner measured from the shard's middle, in canvas pixels
+          var sp = { kind: kind, s: s, w: w, h: h, ox: ox, oy: oy, qx: ox - s.x * dpr, qy: oy - s.y * dpr };
+          s.sprite[kind] = sp; all.push(sp);
+        });
+      });
+
+      // pack them: tallest first, in rows from left to right, and a new sheet when one is full
+      all.sort(function (a, b) { return b.h - a.h; });
+      var sheetW = SHEET_W, pages = [], x = 0, y = 0, rowH = 0;
+      all.forEach(function (sp) { sheetW = Math.max(sheetW, sp.w); });
+      all.forEach(function (sp) {
+        if (x + sp.w > sheetW) { x = 0; y += rowH; rowH = 0; }
+        if (!pages.length || y + sp.h > SHEET_MAX) { pages.push({ list: [], h: 0 }); x = y = rowH = 0; }
+        var pg = pages[pages.length - 1];
+        sp.sx = x; sp.sy = y; x += sp.w; rowH = Math.max(rowH, sp.h);
+        pg.h = Math.max(pg.h, y + sp.h); pg.list.push(sp);
+      });
+
+      // draw them
+      sheets.forEach(function (c) { c.width = c.height = 0; }); // let go of the old sheets' memory
+      sheets = pages.map(function (pg) {
+        var c = document.createElement("canvas");
+        c.width = sheetW; c.height = pg.h;
+        var g = c.getContext("2d");
+        pg.list.forEach(function (sp) {
+          var s = sp.s;
+          sp.sheet = c;
+          // hero canvas pixel (ox, oy) lands on the slot's corner (sx, sy)
+          g.setTransform(dpr, 0, 0, dpr, sp.sx - sp.ox, sp.sy - sp.oy);
+          g.globalAlpha = s.alpha;
+          if (sp.kind === "main") K.draw(g, s);
+          else {
+            K.trace(g, s, K.SHAPES[s.shape].pts, 0, 0);
+            g.fillStyle = sp.kind === "sil" ? K.COLORS.edge : K.COLORS.speck; g.fill();
+          }
+        });
+        return c;
+      });
     }
 
     // true if shard s, pulled toward the name by f and turned by t, stays off the text
@@ -492,6 +598,7 @@ var HERO_FIELD = (function () {
       if (P.sweep && !introOn && !hold) { var wp = (clock % P.sweep) / 2.4; if (wp < 1) wave = -0.15 + wp * 1.3; }
 
       var list = comp.shards;
+      fast = false;
       for (var i = 0; i < list.length; i++) {
         var s = list[i];
         if (introOn && introT < s.wait) continue;
@@ -522,6 +629,7 @@ var HERO_FIELD = (function () {
         }
         s.vx += ax * h; s.vy += ay * h; s.px += s.vx * h; s.py += s.vy * h;
         s.vr += ar * h; s.pr += s.vr * h;
+        if (s.vx * s.vx + s.vy * s.vy > 400) fast = true; // over 20 px/s: the idle drift stays under 5
 
         // tilt: pushed shards turn edge on; the glint wave tips the near ones as it passes
         var gt = 0;
@@ -534,35 +642,48 @@ var HERO_FIELD = (function () {
       }
     }
 
+    // copy one sprite onto the hero canvas, with the transform already set
+    function put(sp) { ctx.drawImage(sp.sheet, sp.sx, sp.sy, sp.w, sp.h, sp.qx, sp.qy, sp.w, sp.h); }
+
     function render() {
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, W, H);
       var list = comp.shards;
       for (var i = 0; i < list.length; i++) {
-        var s = list[i], a = s.alpha, mdx = 0, mdy = 0, mdr = 0;
+        var s = list[i], a = 1, mdx = 0, mdy = 0, mdr = 0; // a: opacity on top of the one baked into the sprite
         if (introOn) { // fade in while easing out from the pulled-in spot: a slow push in
           var t = (introT - s.wait) / P.easeIn;
           if (t <= 0) continue;
           var e = outCubic(t), q = 1 - e;
-          a *= e;
+          a = e;
           mdx = (comp.fx - s.x) * s.pull * q; mdy = (comp.fy - s.y) * s.pull * q; mdr = s.turn * q;
         }
-        M.dx = s.px + mdx; M.dy = s.py + mdy; M.dr = s.pr + mdr;
         var tl = s.tilt || 0, side = Math.abs(Math.sin(tl));
-        M.sy = Math.max(0.22, Math.abs(Math.cos(tl))); // tilting edge on makes it narrower
+        var sy = Math.max(0.22, Math.abs(Math.cos(tl))); // tilting edge on makes it narrower
+
+        // The sprite shows the shard at home. This transform takes it to where it is now: turned
+        // by the extra angle and squashed by sy across its length (A, B, C, D = rotate to now,
+        // squash, unrotate from home), with its middle moved to (X, Y). In canvas pixels.
+        var A = 1, B = 0, C = 0, D = 1;
+        if (s.pr + mdr !== 0 || sy !== 1) {
+          var ang = s.ang + s.pr + mdr, ct = Math.cos(ang), st = Math.sin(ang), ca = Math.cos(s.ang), sa = Math.sin(s.ang);
+          A = ct * ca + st * sy * sa; B = st * ca - ct * sy * sa;
+          C = ct * sa - st * sy * ca; D = st * sa + ct * sy * ca;
+        }
+        var X = (s.x + s.px + mdx) * dpr, Y = (s.y + s.py + mdy) * dpr;
+
         ctx.globalAlpha = a;
         if (side > 0.02 && !s.far) { // the violet edge shows more as it tilts
-          var off = K.edgeOffset(s.len) * (1 + 1.3 * side);
-          K.trace(ctx, s, K.SHAPES[s.shape].pts, off, off, M);
-          ctx.fillStyle = K.COLORS.edge; ctx.fill();
+          var off = K.edgeOffset(s.len) * (1 + 1.3 * side) * dpr;
+          ctx.setTransform(A, B, C, D, X + off, Y + off); put(s.sprite.sil);
         }
-        K.draw(ctx, s, M);
+        ctx.setTransform(A, B, C, D, X, Y); put(s.sprite.main);
         var glint = clamp((side - 0.28) / 0.55, 0, 1);
         if (glint > 0.01 && !s.far) { // flat glass catches the light all at once
-          K.trace(ctx, s, K.SHAPES[s.shape].pts, 0, 0, M);
-          ctx.globalAlpha = a * glint * 0.9; ctx.fillStyle = K.COLORS.speck; ctx.fill();
+          ctx.globalAlpha = a * glint * 0.9; put(s.sprite.flash);
         }
       }
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.globalAlpha = 1;
       // then erase the text box, so even a shard flung hard at the text never shows on it.
       // (Erasing once is much cheaper for the graphics card than clipping every shard to "the
@@ -574,7 +695,6 @@ var HERO_FIELD = (function () {
       ctx.fillStyle = fade;
       ctx.fillRect(0, H - FADE_H, W, FADE_H);
       ctx.globalCompositeOperation = "source-over";
-      M.sy = 1;
     }
 
     // true once every shard is back home and still
@@ -588,15 +708,36 @@ var HERO_FIELD = (function () {
       return true;
     }
 
+    // adaptive quality: gap is how long the frame after a drawn one took, in ms. Every 60 of
+    // them, if the middle one is over 20 ms, step down.
+    function checkPace(gap) {
+      times.push(gap);
+      if (times.length < SAMPLES) return;
+      times.sort(function (a, b) { return a - b; });
+      var middle = times[SAMPLES / 2];
+      times = [];
+      if (middle > SLOW_MS) stepDown();
+    }
+
     function frame(now) {
       raf = requestAnimationFrame(frame);
-      var dt = last ? Math.min(0.05, (now - last) / 1000) : 1 / 60; // a long pause never makes a jump
+      var gap = last ? now - last : 0;
+      var dt = last ? Math.min(0.05, gap / 1000) : 1 / 60; // a long pause never makes a jump
       last = now;
+      if (drewLast && !introOn && gap > 0 && gap < 250) checkPace(gap); // skip hiccups like a tab switch
+      drewLast = false;
+      if ((window.devicePixelRatio || 1) !== seenDpr) setScale(); // moved to a screen with another pixel ratio
       var n = Math.ceil(dt * 120 - 1e-6), h = dt / n;
       for (var i = 0; i < n; i++) sim(h);
       // mid-scroll with most of the hero gone: keep the motion going, but don't spend a frame drawing it
       if (shown < 0.3 && now - scrolledAt < 150) return;
+      // only the slow drift left (pointer still, nothing pushed, no ease-in): it moves about 0.1 px
+      // a frame, so 30 frames a second look the same as 60 and cost half. 29 ms, not 33, so a
+      // 60 Hz screen draws every second frame.
+      var busy = introOn || fast || ptr.pulse > 0 || (ptr.on && now - ptr.t < 400);
+      if (!busy && now - drawnAt < 29) return;
       render();
+      drawnAt = now; drewLast = true;
       // phones: once everything is at rest, draw one exact still frame and stop the loop
       if (calm() && !introOn && ptr.pulse <= 0 && settled()) { cancelAnimationFrame(raf); still(); render(); }
     }

@@ -1443,8 +1443,8 @@ var TRANSITION_T1 = (function () {
 
 
   // ---------- Scroll progress bar (big screens only) ----------
-  // Sets the bar's width to how far down the page you are. No animation, so it's the same with
-  // reduced motion. It only runs while the bar is shown (2000px and up, see css/style.css).
+  // Sets --p on the bar to how far down the page you are, 0 to 1 (CSS turns it into a slide).
+  // No animation, so it's the same with reduced motion. It only runs while the bar is shown (2000px and up, see css/style.css).
   var bar = document.getElementById("scroll-bar");
   var bigScreen = window.matchMedia("(min-width: 2000px)");
   var barQueued = false;
@@ -1454,7 +1454,7 @@ var TRANSITION_T1 = (function () {
     if (!bigScreen.matches) return;
     var max = document.documentElement.scrollHeight - window.innerHeight;
     var progress = max > 0 ? window.scrollY / max : 0;
-    bar.style.width = (progress * 100).toFixed(2) + "%";
+    bar.style.setProperty("--p", progress.toFixed(4));
   }
   // at most one update per frame, however many scroll events arrive
   function queueBar() {

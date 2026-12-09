@@ -921,13 +921,22 @@ a { color: var(--lviolet); }
       repeating-linear-gradient(to bottom, var(--major) 0 2px, transparent 2px 120px) left top / 18px 100%;
     background-repeat: no-repeat;
   }
-  /* Progress bar: JS sets its width as you scroll (no animation). The gradient is sized to the
-     whole window, so each spot keeps its color and the bar just uncovers more of it.
-     It sits just above the nav (z-index 21) so the nav's background doesn't hide it. */
+  /* Progress bar: JS sets --p (0 at the top, 1 at the bottom) as you scroll (no animation).
+     The gradient is sized to the whole window, so each spot keeps its color and the bar just
+     uncovers more of it. It sits just above the nav (z-index 21) so the nav's background doesn't hide it.
+     How it uncovers without repainting: the bar is full width and slides left out of view by the
+     part not reached yet (overflow: hidden cuts off what's off screen), while its gradient (::before)
+     slides right by the same amount, so the colors stay in place. Only transforms change, which the
+     graphics card handles alone; changing the width made the browser repaint on every scroll frame. */
   .scroll-bar {
     display: block; position: fixed; top: 0; left: 0; z-index: 21;
-    width: 0; height: 3px;
+    width: 100%; height: 3px; overflow: hidden;
+    transform: translateX(calc((var(--p, 0) - 1) * 100%)); will-change: transform;
+  }
+  .scroll-bar::before {
+    content: ""; position: absolute; inset: 0;
     background: linear-gradient(90deg, var(--pink), var(--violet)) left top / 100vw 100% no-repeat;
+    transform: translateX(calc((1 - var(--p, 0)) * 100%)); will-change: transform;
   }
 }
 

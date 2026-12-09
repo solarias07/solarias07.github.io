@@ -6,6 +6,7 @@
   --bg: #0E0B16;        /* violet-night background */
   --surface: #1C1729;   /* cards and panels */
   --text: #EDEAF5;
+  --soft: #DCD7E8;      /* About paragraphs: a touch softer than --text for long reading */
   --muted: #A39DB8;
   --pink: #FF2E63;      /* main accent */
   --green: #39FF88;     /* only for tags, OK pills and READY */
@@ -201,44 +202,67 @@ a { color: var(--lviolet); }
   100% { transform: scaleY(1); }
 }
 
-/* ---------- I. Chat-card About ---------- */
-.chat-wrap { filter: drop-shadow(7px 7px 0 var(--dviolet)); max-width: 740px; }
-/* no About text yet means no card */
-.chat-wrap:has(#about-text:empty) { display: none; }
-.chat {
-  display: grid; grid-template-columns: 64px 1fr; gap: 18px;
-  background: var(--surface);
-  padding: 22px 24px 22px 20px;
-  clip-path: polygon(18px 0, calc(100% - 18px) 0, 100% 18px, 100% 100%, 18px 100%, 0 calc(100% - 18px), 0 18px);
+/* ---------- About: G, open bracket ---------- */
+/* A top bar runs across the whole block. The text hangs from its left end on a spine with a
+   node at each chapter label; the quick-facts card hangs from the bar on the right. */
+.about-g {
+  position: relative;
+  display: grid; align-items: start; column-gap: 4.5rem;
+  grid-template-columns: minmax(0, 1fr) 20rem; /* text left, card right */
 }
-.chat-avatar { width: 64px; height: 64px; border: 2px solid var(--violet); background: var(--bg); }
-.chat-avatar svg { display: block; width: 100%; height: 100%; }
-.chat-head {
-  display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
-  font: 700 .8rem var(--mono); letter-spacing: .08em; text-transform: uppercase;
+/* the top bar: starts 16px in, where the cut corner ends */
+.about-g::before {
+  content: ""; position: absolute; left: 16px; right: 0; top: 0; height: 2px;
+  background: linear-gradient(90deg, var(--pink), var(--violet) 45%);
 }
-.chat-head .sep { color: var(--violet); }
-.chat-head .chan { color: var(--muted); font-weight: 400; }
-/* body text stays in Inter; 73ch keeps lines a comfortable reading length, a little wider than the usual 65 */
-#about-text { margin-top: 12px; border-left: 2px solid var(--violet); padding-left: 14px; max-width: 73ch; }
-#about-text p + p { margin-top: 14px; } /* clear gap between the 5 paragraphs */
+/* the cut corner: a 16px pink diagonal joining the bar to the spine */
+.about-corner {
+  position: absolute; left: 0; top: 0; width: 16px; height: 16px;
+  background: linear-gradient(to bottom right, transparent calc(50% - 1.4px), var(--pink) calc(50% - 1.4px), var(--pink) calc(50% + 1.4px), transparent calc(50% + 1.4px));
+}
+.about-text { --gut: 2.5rem; position: relative; padding: 2.75rem 0 2rem var(--gut); }
+/* the spine down the left, starting under the corner */
+.about-text::before {
+  content: ""; position: absolute; left: 0; top: 16px; bottom: 0; width: 2px;
+  background: linear-gradient(var(--pink), var(--violet) 25%, var(--dviolet));
+}
+/* a short foot at the bottom of the spine */
+.about-text::after {
+  content: ""; position: absolute; left: 0; bottom: 0; width: 18px; height: 2px;
+  background: var(--dviolet);
+}
+/* body text stays in Inter; 64ch keeps lines a comfortable reading length */
+.about-text p { max-width: 64ch; font-size: 1.125rem; line-height: 1.8; color: var(--soft); }
+/* each chapter: equal space above and below, with a thin divider line on top */
+.about-text p { padding: .85em 0; border-top: 1px solid var(--line); }
+.about-text p:first-child { padding-top: 0; border-top: 0; }
+.about-text p:last-child { padding-bottom: 0; }
+/* the first paragraph is the big "Hey" header */
+.about-text p.lede {
+  max-width: 36ch; padding-bottom: 1.1em;
+  font-size: clamp(1.375rem, 1vw + .625rem, 1.875rem); line-height: 1.45; color: var(--text);
+}
+/* chapter label at the start of each paragraph */
+.about-label {
+  position: relative; white-space: nowrap;
+  font: 700 .6875rem/1 var(--mono); letter-spacing: .14em; color: var(--pink);
+  margin-right: 12px; vertical-align: 2px;
+}
+.lede .about-label { vertical-align: .3em; }
+/* the node: a small pink square on the spine, level with the label */
+.about-label::before {
+  content: ""; position: absolute; left: calc(-1 * var(--gut) - 3px); top: 50%;
+  width: 8px; height: 8px; margin-top: -4px; background: var(--pink);
+}
 
-/* Decorative shard burst beside the chat card. Hidden until there's room for two columns. */
-.about-art { display: none; }
-.burst { display: block; width: 100%; max-width: 460px; height: auto; margin: 0 auto; }
-@media (min-width: 1000px) {
-  .about-grid {
-    display: grid; gap: 56px; align-items: start;
-    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); /* card left, art right */
-  }
-  .about-grid .chat-wrap { max-width: none; }
-  /* the art stays in view while you read the long card */
-  .about-art { display: block; position: sticky; top: calc(var(--nav-h) + 32px); }
-}
-/* From 1440px the art column is wider than the art itself (460px max), so give that spare
-   room to the card: the text gets a little wider and the art stays the same size. */
-@media (min-width: 1440px) {
-  .about-grid { grid-template-columns: minmax(0, 1fr) 460px; }
+/* quick-facts card: one chip style for all, so none looks more important */
+.about-card { margin-top: 2px; padding: 30px 24px 34px; background: #17121F; border: 1px solid #2E2742; }
+.about-card-head { font: 700 .75rem var(--mono); letter-spacing: .14em; color: var(--green); margin-bottom: 16px; }
+.about-chips { display: flex; flex-wrap: wrap; gap: 10px; list-style: none; margin: 0; padding: 0; }
+.about-chips li {
+  font: 400 .8125rem/1.4 var(--mono); color: var(--lviolet);
+  border: 1px solid var(--violet); padding: 6px 10px;
+  white-space: nowrap; max-width: 100%; /* each chip stays on one line where it fits */
 }
 
 /* ---------- Skills "loadout" ---------- */
@@ -415,6 +439,36 @@ a { color: var(--lviolet); }
   /* loadout rows stack: the skill, then its chips underneath */
   .load-row { grid-template-columns: minmax(0, 1fr); }
 }
+/* About in one column: the card moves under the text. The spine runs on past the text into the
+   card, with a node at the card's label like one more chapter, and a foot that closes under the card. */
+@media (max-width: 900px) {
+  .about-g { grid-template-columns: minmax(0, 1fr); }
+  .about-text { padding-bottom: 0; }
+  .about-text::after { display: none; }
+  .about-card { --gut: 2.5rem; --gap: 2.5rem; --pad: 24px; position: relative; max-width: 36rem; margin: var(--gap) 0 0 var(--gut); padding-left: var(--pad); }
+  /* spine segment: from the end of the text down to the card's bottom edge (-1px for the border) */
+  .about-card::before {
+    content: ""; position: absolute; left: calc(-1 * var(--gut) - 1px); top: calc(-1 * var(--gap) - 1px); bottom: -1px;
+    width: 2px; background: var(--dviolet);
+  }
+  /* foot: from the spine to the card's bottom-left corner */
+  .about-card::after {
+    content: ""; position: absolute; left: calc(-1 * var(--gut) - 1px); bottom: -1px;
+    width: var(--gut); height: 2px; background: var(--dviolet);
+  }
+  /* node level with the "QUICK SCAN" label */
+  .about-card-head { position: relative; }
+  .about-card-head::before {
+    content: ""; position: absolute; left: calc(-1 * (var(--gut) + 1px + var(--pad)) - 3px); top: 50%;
+    width: 8px; height: 8px; margin-top: -4px; background: var(--dviolet);
+  }
+}
+@media (max-width: 640px) {
+  .about-text { --gut: 1.5rem; padding-top: 2.25rem; }
+  .about-text p { font-size: 1.0625rem; }
+  .about-text p.lede { font-size: 1.375rem; }
+  .about-card { --gut: 1.5rem; --gap: 2rem; --pad: 22px; padding: 26px 22px 30px; }
+}
 @media (max-width: 760px) {
   /* one column, screenshot above the text */
   .card, .card.tall {
@@ -427,7 +481,6 @@ a { color: var(--lviolet); }
   /* no screenshot yet: hide the shard panel and keep only the text */
   .shot-art { display: none; }
   .card.no-shot { grid-template-areas: "text"; }
-  .chat { grid-template-columns: 1fr; }
   .loadout { padding: 22px; }
   .section { padding: 40px 0 64px; }
 }
@@ -437,6 +490,8 @@ a { color: var(--lviolet); }
   .nav-name { font-size: .95rem; }
   .nav ul { gap: 0; }
   .nav ul a { padding: 0 6px; font-size: .76rem; }
+  /* chips may wrap inside themselves on the narrowest phones */
+  .about-chips li { white-space: normal; }
   /* smaller, tighter title labels so the longest one fits on one line at 375px */
   .kicker { font-size: .7rem; letter-spacing: .02em; }
   /* project cards end 6px early so the 7px violet shadow clears the screen edge */

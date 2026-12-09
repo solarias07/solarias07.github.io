@@ -95,100 +95,31 @@
       </div>
 
       <div class="reveal-in">
-        <!-- Two columns on wide screens: the chat card, then a decorative shard burst -->
-        <div class="about-grid">
-          <!-- I: chat-card About. CSS hides the card while #about-text is empty. -->
-          <div class="chat-wrap">
-            <article class="chat">
-              <div class="chat-avatar" aria-hidden="true">
-                <svg viewBox="0 0 64 64" focusable="false">
-                  <polygon points="8,10 40,4 30,22 56,16 36,40 50,58 20,46 6,56 14,32" fill="#FF2E63"/>
-                  <polygon points="12,34 26,28 22,50 10,54" fill="#A78BFA"/>
-                  <polygon points="40,8 58,6 50,22" fill="#7C4DFF"/>
-                </svg>
-              </div>
-              <div>
-                <p class="chat-head"><span>Diego Arias</span><span class="sep" aria-hidden="true">/</span><span class="chan">about</span></p>
-                <div id="about-text">
-                  <p>Hey, I'm Diego. I'm a first-year at the University of Illinois studying CS&nbsp;+&nbsp;Linguistics.</p>
-                  <p>I picked linguistics because of something that happened in high school. A couple of Mexican students at my school weren't being understood by their teachers, and when I tried making an AI agent in NotebookLM it couldn't understand their accents either. For me linguistics is about people being understood in the way that fits them, and I want to help people who are marginalized or don't have access to tech. I'm still figuring out how I want to do that, though. I use AI a lot, and it's been a big help in getting closer to that goal.</p>
-                  <p>On teams I'm usually the designer and the orchestrator, so I'm the one thinking through how everything should work and building the process for it. This summer I'm looking for an internship where I can get hands-on with systems.</p>
-                  <p>I grew up in Little Village in Chicago, and being Mexican is a big part of who I am. A lot of that comes from growing up there (my family, the people, the neighborhood, and the food). If you're ever there, Uruapan is the best place for carnitas.</p>
-                  <p>I've loved things that move my whole life, cars, trains, planes, all of it. When I was young my dad got a 1959 Cadillac so we could work on it together. It's blue-green and it's a really pretty car, I even took it to prom. Since then I've built a go-kart, and now I'm on Offroad Illini, our Baja team, and I can't wait to work on bigger things. I also love music, my favorite artist is Juice WRLD.</p>
-                </div>
-              </div>
-            </article>
+        <!-- G: open bracket. A top bar runs across; the text hangs from its left end on a spine
+             (a node at each chapter label) and the quick-facts card hangs from its right end. -->
+        <div class="about-g">
+          <span class="about-corner" aria-hidden="true"></span>
+          <div class="about-text">
+            <p class="lede"><span class="about-label">HEY</span>Hey, I'm Diego. I'm a first-year at the University of Illinois studying CS&nbsp;+&nbsp;Linguistics.</p>
+            <p><span class="about-label">WHY LINGUISTICS</span>I picked linguistics because of something that happened in high school. A couple of Mexican students at my school weren't being understood by their teachers, and when I tried making an AI agent in NotebookLM it couldn't understand their accents either. For me linguistics is about people being understood in the way that fits them, and I want to help people who are marginalized or don't have access to tech. I'm still figuring out how I want to do that, though. I use AI a lot, and it's been a big help in getting closer to that goal.</p>
+            <p><span class="about-label">ON TEAMS</span>On teams I'm usually the designer and the orchestrator, so I'm the one thinking through how everything should work and building the process for it. This summer I'm looking for an internship where I can get hands-on with systems.</p>
+            <p><span class="about-label">HOME</span>I grew up in Little Village in Chicago, and being Mexican is a big part of who I am. A lot of that comes from growing up there (my family, the people, the neighborhood, and the food). If you're ever there, Uruapan is the best place for carnitas.</p>
+            <p><span class="about-label">THINGS THAT MOVE</span>I've loved things that move my whole life, cars, trains, planes, all of it. When I was young my dad got a 1959 Cadillac so we could work on it together. It's blue-green and it's a really pretty car, I even took it to prom. Since then I've built a go-kart, and now I'm on Offroad Illini, our Baja team, and I can't wait to work on bigger things. I also love music, my favorite artist is Juice WRLD.</p>
           </div>
-
-          <!-- Decoration only: an abstract shard burst. Hidden on phones by CSS. -->
-          <div class="about-art" aria-hidden="true">
-            <svg class="burst" viewBox="-30 -15 440 560" focusable="false">
-              <defs>
-                <!-- speckle: tiny light dots, tiled over the pink shapes -->
-                <pattern id="speck" width="64" height="64" patternUnits="userSpaceOnUse">
-                  <circle cx="40" cy="47" r="1.2" fill="#FFE3EC"/>
-                  <circle cx="59" cy="47" r="1.3" fill="#FFE3EC"/>
-                  <circle cx="3" cy="30" r="1.3" fill="#FFE3EC"/>
-                  <circle cx="41" cy="57" r="0.6" fill="#FFE3EC"/>
-                  <circle cx="30" cy="16" r="1.0" fill="#FFE3EC"/>
-                  <circle cx="37" cy="2" r="0.7" fill="#FFE3EC"/>
-                  <circle cx="18" cy="58" r="1.2" fill="#FFE3EC"/>
-                  <circle cx="11" cy="50" r="0.6" fill="#FFE3EC"/>
-                  <circle cx="39" cy="9" r="0.5" fill="#FFE3EC"/>
-                  <circle cx="55" cy="14" r="0.7" fill="#FFE3EC"/>
-                  <circle cx="62" cy="55" r="0.8" fill="#FFE3EC"/>
-                  <circle cx="61" cy="34" r="1.1" fill="#FFE3EC"/>
-                  <circle cx="14" cy="59" r="1.1" fill="#FFE3EC"/>
-                  <circle cx="61" cy="56" r="0.8" fill="#FFE3EC"/>
-                  <circle cx="23" cy="11" r="0.6" fill="#FFE3EC"/>
-                  <circle cx="5" cy="20" r="1.0" fill="#FFE3EC"/>
-                  <circle cx="1" cy="43" r="0.8" fill="#FFE3EC"/>
-                  <circle cx="20" cy="52" r="0.9" fill="#FFE3EC"/>
-                  <circle cx="21" cy="31" r="1.1" fill="#FFE3EC"/>
-                  <circle cx="5" cy="61" r="0.5" fill="#FFE3EC"/>
-                  <circle cx="47" cy="53" r="0.5" fill="#FFE3EC"/>
-                  <circle cx="50" cy="24" r="1.0" fill="#FFE3EC"/>
-                </pattern>
-                <!-- pink shards: one big jagged burst and loose pieces falling from it -->
-                <g id="burst-pink">
-                  <polygon points="105,169 -21,153 98,153 121,144 23,95 121,130 120,109 63,43 127,92 152,116 110,40 160,105 183,108 184,-5 196,102 229,95 293,1 248,95 241,129 312,85 254,135 260,147 331,133 271,157 275,165 335,170 283,179 274,192 383,234 276,208 261,223 319,283 255,240 242,252 261,303 228,268 188,255 172,354 170,261 165,237 128,303 148,238 147,233 73,316 129,231 101,217 37,239 83,205 115,173 47,167 108,160"/>
-                  <polygon points="315,140 422,135 323,151 327,159 399,177 331,173 306,178 350,209 304,190 271,198 297,287 262,206 250,200 242,258 239,204 209,202 171,237 195,199 183,183 136,197 171,173 193,159 98,165 187,150 190,135 131,112 189,123 214,103 167,25 221,93 253,91 264,37 266,86 286,110 354,50 298,113 311,140 376,136 318,149"/>
-                  <polygon points="184,191 223,143 195,193 200,198 263,158 210,202 218,222 279,221 225,231 212,261 259,299 210,273 175,274 184,326 166,280 138,274 92,343 126,274 108,275 54,310 94,269 95,254 18,272 84,244 111,222 42,202 109,212 113,207 33,158 114,197 129,174 117,136 139,164 166,184 181,128 176,181"/>
-                  <polygon points="322,47 329,25 348,4 341,28"/>
-                  <polygon points="229,314 246,349 255,362 265,403 270,432 266,433 253,403 242,381 231,342 224,316"/>
-                  <polygon points="282,386 289,418 297,452 298,487 299,515 295,515 288,480 283,449 280,418 278,386"/>
-                  <polygon points="334,387 330,421 327,455 317,484 308,509 304,508 309,474 313,443 321,415 330,386"/>
-                  <polygon points="296,407 294,432 290,461 280,486 270,508 265,507 270,480 274,455 282,432 291,406"/>
-                  <polygon points="263,384 258,412 249,448 236,473 222,499 217,497 225,467 234,436 245,411 259,382"/>
-                </g>
-                <!-- green slivers on the lower left -->
-                <g id="burst-green">
-                  <polygon points="74,391 90,419 105,444 115,471 127,502 124,503 110,478 95,449 82,420 71,393"/>
-                  <polygon points="122,332 128,360 135,397 136,435 136,466 132,467 127,432 122,401 121,370 119,333"/>
-                  <polygon points="80,296 80,330 81,352 75,385 70,412 66,411 66,381 67,355 72,322 76,296"/>
-                  <polygon points="76,323 79,355 82,392 78,421 73,457 68,457 67,425 66,389 69,358 72,323"/>
-                  <polygon points="71,335 72,374 75,397 70,427 65,464 60,464 60,434 59,401 63,363 66,335"/>
-                </g>
-              </defs>
-              <!-- each group is drawn twice: a violet copy offset as the shadow, then the color -->
-              <use href="#burst-pink" fill="#7C4DFF" transform="translate(7 6)"/>
-              <use href="#burst-pink" fill="#FF2E63"/>
-              <use href="#burst-pink" fill="url(#speck)"/>
-              <use href="#burst-green" fill="#7C4DFF" transform="translate(5 5)"/>
-              <use href="#burst-green" fill="#39FF88"/>
-              <!-- dark slivers cut into the burst -->
-              <g fill="#0E0B16">
-                <polygon points="186,177 166,195 133,207 145,196"/>
-                <polygon points="207,161 185,184 143,214 160,196"/>
-                <polygon points="210,181 230,178 251,184 237,190"/>
-                <polygon points="173,194 138,208 94,212 129,198"/>
-                <polygon points="234,178 252,179 281,190 264,189"/>
-                <polygon points="192,170 196,140 213,87 208,120"/>
-                <polygon points="162,135 141,127 108,92 130,103"/>
-                <polygon points="222,219 227,242 221,291 217,272"/>
-                <polygon points="162,165 120,167 76,157 108,154"/>
-              </g>
-            </svg>
+          <div class="about-card">
+            <p class="about-card-head" aria-hidden="true">QUICK SCAN</p>
+            <ul class="about-chips" aria-label="Quick facts">
+              <li>First-year, CS + Linguistics</li>
+              <li>Tech that understands everyone</li>
+              <li>Little Village, Chicago</li>
+              <li>Mexican</li>
+              <li>Spanish</li>
+              <li>Designer + orchestrator</li>
+              <li>Offroad Illini (Baja)</li>
+              <li>1959 Cadillac</li>
+              <li>Ramen ranker</li>
+              <li>Juice WRLD</li>
+            </ul>
           </div>
         </div>
       </div>

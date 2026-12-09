@@ -981,6 +981,7 @@ var TRANSITION_T1 = (function () {
       clearTimeout(timer);
       window.removeEventListener("scroll", check);
       window.removeEventListener("resize", check);
+      window.removeEventListener("load", check);
       if (canvas) { canvas.remove(); canvas = null; }
       slot.classList.remove("armed", "playing");
     }
@@ -1010,14 +1011,17 @@ var TRANSITION_T1 = (function () {
       timer = setTimeout(finish, P.lockT + 200 + 1000); // backup: about 1 s after it should have ended
     }
 
-    // Plays once the box's bottom edge is above 85% of the window height (fully in view).
+    // Plays as soon as the box's top edge comes about 8% into the window (above 92% of the
+    // window height), so the slice starts while the divider is entering, not after.
     // If a fast scroll or a jump carried it past the top of the window first, it just shows still.
+    // If the tab is hidden, frames can't run, so it also just shows still: an armed divider
+    // is never left blank on screen.
     // Browsers send at most one scroll event per frame, so this check stays cheap.
     function check() {
       if (state !== "armed") return;
       var r = slot.getBoundingClientRect();
-      if (r.bottom > window.innerHeight * 0.85) return; // still below that line: keep waiting
-      if (r.bottom > 0) play(); else finish();
+      if (r.top >= window.innerHeight * 0.92) return; // still below that line: keep waiting
+      if (r.bottom > 0 && !document.hidden) play(); else finish();
     }
 
     if (isReduced()) finish();
@@ -1025,6 +1029,7 @@ var TRANSITION_T1 = (function () {
       slot.classList.add("armed"); // the SVG waits hidden until T1 slices it in
       window.addEventListener("scroll", check, { passive: true });
       window.addEventListener("resize", check);
+      window.addEventListener("load", check); // late fonts and images can move the box without a scroll
       check();
     }
     return { still: finish };

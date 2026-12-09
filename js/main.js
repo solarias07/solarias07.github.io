@@ -100,7 +100,7 @@
   var canvas = document.getElementById("shards");
   var ctx = canvas.getContext("2d");
   var heroText = hero.querySelector(".hero-text");
-  var W = 0, H = 0, shards = [], narrow = false;
+  var W = 0, H = 0, shards = [];
   var pointer = { x: 0, y: 0, on: false };
   var heroVisible = false, fieldRaf = 0, assembled = false;
   // mostly pink, then violets, and one in seven green
@@ -113,54 +113,62 @@
   var PULL = 0.03;  // spring pulling each shard back home
   var DAMP = 0.8;   // friction: speed is multiplied by this every frame
 
-  // how many shards for a hero this wide: fewer on phones, about 80 on big screens
-  function shardCount(w) {
-    if (w < 700) return 22;
-    if (w < 1600) return 48;
-    return 80;
+  // Spacing: the hero is cut into square cells this big and each cell gets at most one shard.
+  // Bigger cells on wide screens; phones get small cells but smaller shards too (see makeShards).
+  function cellSize(w) {
+    if (w < 700) return 78;
+    if (w < 1600) return 118;
+    return 135;
   }
 
-  // Wide screens: a random spot anywhere in the hero, but not behind the text.
-  // Returns [x, y] as fractions of the hero's width and height.
-  function wideHome() {
-    var c = canvas.getBoundingClientRect(), t = heroText.getBoundingClientRect();
-    var pad = 40; // room around the text so no shard touches a letter
-    var left = t.left - c.left - pad, right = t.right - c.left + pad;
-    var top = t.top - c.top - pad, bottom = t.bottom - c.top + pad;
-    for (var tries = 0; tries < 30; tries++) {
-      var x = rand(0.02, 0.98) * W, y = rand(0.03, 0.97) * H;
-      var behindText = x > left && x < right && y > top && y < bottom;
-      if (!behindText) return [x / W, y / H];
-    }
-    return [rand(0.8, 0.98), rand(0.1, 0.9)]; // fallback: the right edge
+  // The boxes the shards must stay out of: the name, the role line, the boot lines and each button.
+  // Measured one by one (not the whole text block) so the empty space beside short lines still gets shards.
+  function textBoxes() {
+    var c = canvas.getBoundingClientRect();
+    var parts = [document.getElementById("decrypt"), document.getElementById("role"),
+                 document.getElementById("boot")].concat(Array.prototype.slice.call(hero.querySelectorAll(".btn-row a")));
+    return parts.map(function (el) {
+      var r = el.getBoundingClientRect();
+      return { left: r.left - c.left, right: r.right - c.left, top: r.top - c.top, bottom: r.bottom - c.top };
+    });
   }
 
+  // true if a shard of radius rad at (x, y) would touch any text box (plus some breathing room)
+  function hitsText(x, y, rad, boxes) {
+    var pad = (W < 700 ? 14 : 32) + rad;
+    return boxes.some(function (b) {
+      return x > b.left - pad && x < b.right + pad && y > b.top - pad && y < b.bottom + pad;
+    });
+  }
+
+  // Jittered grid: one shard per cell, at a random spot inside the middle 70% of the cell.
+  // That spreads them evenly across the whole hero (no clumps, no big holes) but never in neat rows.
   function makeShards() {
-    narrow = W < 700;
-    var count = shardCount(W);
+    var phone = W < 700;
+    var cell = cellSize(W);
+    var cols = Math.max(1, Math.round(W / cell)), rows = Math.max(1, Math.round(H / cell));
+    var cw = W / cols, ch = H / rows;
+    var boxes = textBoxes();
     shards = [];
-    for (var i = 0; i < count; i++) {
-      var len = rand(14, 46), wid = rand(4, 12);
-      // a jagged, stretched 4 or 5 point shard
-      var pts = [[-len / 2, rand(-2, 2)], [-len * rand(0, .2), -wid], [len / 2, rand(-wid / 3, wid / 3)], [len * rand(0, .25), wid]];
-      if (Math.random() < 0.5) pts.splice(3, 0, [len * .3, wid * .2]);
-      // home spot as a fraction of the hero.
-      // Phones: adding two randoms clusters them toward the middle; they're faded (see draw).
-      // Wide screens: anywhere in the hero except behind the text.
-      var hx, hy;
-      if (narrow) {
-        hx = 0.5 + (Math.random() + Math.random() - 1) * 0.46;
-        hy = 0.5 + (Math.random() + Math.random() - 1) * 0.42;
-      } else {
-        var home = wideHome();
-        hx = home[0]; hy = home[1];
+    for (var row = 0; row < rows; row++) {
+      for (var col = 0; col < cols; col++) {
+        // size: most shards small, a few big (squaring the random number favors small ones)
+        var size = 0.55 + Math.pow(Math.random(), 2) * 1.3;
+        if (phone) size *= 0.75;
+        var len = 26 * size, wid = len * rand(0.22, 0.34);
+        var x = (col + rand(0.15, 0.85)) * cw;
+        var y = (row + rand(0.15, 0.85)) * ch;
+        if (hitsText(x, y, len / 2, boxes)) continue; // this cell's spot is on the text: leave it empty
+        // a jagged, stretched 4 or 5 point shard
+        var pts = [[-len / 2, rand(-2, 2)], [-len * rand(0, .2), -wid], [len / 2, rand(-wid / 3, wid / 3)], [len * rand(0, .25), wid]];
+        if (Math.random() < 0.5) pts.splice(3, 0, [len * .3, wid * .2]);
+        shards.push({
+          pts: pts, color: COLORS[Math.floor(Math.random() * COLORS.length)],
+          hx: x / W, hy: y / H, hr: rand(-1.2, 1.2), // home spot as a fraction of the hero
+          x: 0, y: 0, r: 0, vx: 0, vy: 0, vr: 0,
+          phase: rand(0, Math.PI * 2), speed: rand(0.0006, 0.0013)
+        });
       }
-      shards.push({
-        pts: pts, color: COLORS[i % COLORS.length],
-        hx: hx, hy: hy, hr: rand(-1.2, 1.2),
-        x: 0, y: 0, r: 0, vx: 0, vy: 0, vr: 0,
-        phase: rand(0, Math.PI * 2), speed: rand(0.0006, 0.0013)
-      });
     }
   }
 
@@ -177,18 +185,33 @@
     shards.forEach(function (s) { s.x = s.hx * W; s.y = s.hy * H; s.r = s.hr; s.vx = s.vy = s.vr = 0; });
   }
 
+  // Runs at start, when the hero changes size, and when the text changes size (e.g. fonts load).
+  // The text may have moved, so the shards get new homes.
+  var lastLayout = "";
   function resize() {
-    var dpr = window.devicePixelRatio || 1;
     var rect = canvas.getBoundingClientRect();
+    // skip if nothing moved (the size watcher also calls this once when it starts)
+    var layout = [rect.width, rect.height].concat(textBoxes().map(function (b) { return b.right + "," + b.bottom; })).join("|");
+    if (layout === lastLayout) return;
+    lastLayout = layout;
+
+    var dpr = window.devicePixelRatio || 1;
     W = rect.width; H = rect.height;
     canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0); // draw in CSS pixels
-    // a new size bracket (phone, laptop, big screen): rebuild with the right number of shards
-    if (shards.length !== shardCount(W)) {
-      makeShards();
-      if (assembled || reduced()) placeHome(); else scatter();
+
+    var old = shards;
+    makeShards();
+    if (reduced()) placeHome();       // still picture: straight home
+    else if (!assembled) scatter();   // not seen yet: wait outside for the fly-in
+    else {
+      // already on screen: each new shard starts where an old one was and glides to its new home
+      scatter(); // extra shards (if there are more than before) fly in from outside
+      shards.forEach(function (s, i) {
+        var o = old[i];
+        if (o) { s.x = o.x; s.y = o.y; s.r = o.r; s.vx = o.vx; s.vy = o.vy; s.vr = o.vr; }
+      });
     }
-    if (reduced()) placeHome();
     draw(); // resizing a canvas clears it, so redraw right away
   }
 
@@ -201,7 +224,6 @@
 
   function draw() {
     ctx.clearRect(0, 0, W, H);
-    ctx.globalAlpha = narrow ? 0.35 : 1; // on phones the shards sit behind the text, so fade them
     shards.forEach(function (s) {
       ctx.save();
       ctx.translate(s.x, s.y); ctx.rotate(s.r);
@@ -249,7 +271,9 @@
   hero.addEventListener("pointercancel", clearPointer);
 
   resize();
-  new ResizeObserver(resize).observe(canvas);
+  var sizeWatch = new ResizeObserver(resize);
+  sizeWatch.observe(canvas);
+  sizeWatch.observe(heroText); // e.g. the fonts finish loading and the name gets wider
   // run the loop only while the hero is on screen
   new IntersectionObserver(function (entries) {
     heroVisible = entries[0].isIntersecting;

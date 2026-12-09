@@ -1,0 +1,361 @@
+/* style.css: every style for the page, in page order.
+   Letters in the headings (A to K) match the effects in demos/features.html. */
+
+/* ---------- Colors, fonts and shapes ---------- */
+:root {
+  --bg: #0E0B16;        /* violet-night background */
+  --surface: #1C1729;   /* cards and panels */
+  --text: #EDEAF5;
+  --muted: #A39DB8;
+  --pink: #FF2E63;      /* main accent */
+  --green: #39FF88;     /* only for tags, OK pills and READY */
+  --violet: #8B5CF6;    /* borders */
+  --dviolet: #7C4DFF;   /* offset shadows */
+  --lviolet: #A78BFA;   /* lighter violet, light enough to use for small text */
+  --line: #3A3054;      /* thin dividing lines */
+  --head: "Chakra Petch", system-ui, sans-serif;
+  --body: "Inter", system-ui, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, monospace;
+  --nav-h: 60px;
+  /* chamfered shape: top-left and bottom-right corners cut off */
+  --chamfer: polygon(14px 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%, 0 14px);
+}
+
+/* ---------- Base ---------- */
+* { box-sizing: border-box; }
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: var(--nav-h); /* jump links land below the sticky nav */
+}
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 400 1rem/1.65 var(--body);
+  overflow-x: clip; /* echo copies and shards never cause sideways scrolling */
+}
+h1, h2, h3 { font-family: var(--head); line-height: 1.15; margin: 0; }
+p { margin: 0; }
+img { display: block; max-width: 100%; height: auto; }
+a { color: var(--lviolet); }
+:focus-visible { outline: 2px solid var(--text); outline-offset: 3px; }
+.sr-only {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+.wrap { max-width: 1080px; margin: 0 auto; padding: 0 20px; }
+
+/* Green tag (used for MY PART and READY) */
+.tag {
+  display: inline-block;
+  font: 700 .72rem var(--mono); letter-spacing: .08em; text-transform: uppercase;
+  color: var(--bg); background: var(--green);
+  padding: 2px 8px;
+}
+
+/* ---------- Nav ---------- */
+.nav {
+  position: sticky; top: 0; z-index: 20;
+  background: rgba(14, 11, 22, .92);
+  backdrop-filter: blur(6px);
+  border-bottom: 1px solid var(--line);
+}
+.nav .wrap {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  min-height: var(--nav-h);
+}
+.nav-name {
+  display: inline-flex; align-items: center; min-height: 44px;
+  font: 700 1.1rem var(--head); color: var(--text); text-decoration: none;
+  white-space: nowrap;
+}
+.nav ul { display: flex; gap: 4px; list-style: none; margin: 0; padding: 0; }
+.nav ul a {
+  display: inline-flex; align-items: center; min-height: 44px; padding: 0 10px;
+  font: 500 .85rem var(--mono); color: var(--muted); text-decoration: none;
+}
+.nav ul a:hover { color: var(--text); }
+
+/* ---------- D. HUD corner brackets (links only) ---------- */
+/* The .br span draws four corner marks with gradients; they snap inward on hover or focus. */
+.hud { position: relative; }
+.hud .br {
+  --c: var(--pink); --l: 9px; --w: 2px;
+  position: absolute; inset: -12px;
+  pointer-events: none; opacity: 0;
+  transition: inset .18s cubic-bezier(.3, 1.4, .5, 1), opacity .12s;
+  background:
+    linear-gradient(var(--c), var(--c)) top left / var(--l) var(--w),
+    linear-gradient(var(--c), var(--c)) top left / var(--w) var(--l),
+    linear-gradient(var(--c), var(--c)) top right / var(--l) var(--w),
+    linear-gradient(var(--c), var(--c)) top right / var(--w) var(--l),
+    linear-gradient(var(--c), var(--c)) bottom left / var(--l) var(--w),
+    linear-gradient(var(--c), var(--c)) bottom left / var(--w) var(--l),
+    linear-gradient(var(--c), var(--c)) bottom right / var(--l) var(--w),
+    linear-gradient(var(--c), var(--c)) bottom right / var(--w) var(--l);
+  background-repeat: no-repeat;
+}
+/* keyboard focus: brackets sit just outside the focus outline */
+.hud:focus-visible .br { inset: -9px; opacity: 1; }
+/* hover only on devices that really hover, so taps on a phone don't leave them stuck */
+@media (hover: hover) {
+  .hud:hover .br { inset: -5px; opacity: 1; }
+}
+.nav ul .hud .br { inset: -2px 4px; }
+.nav ul .hud:focus-visible .br { inset: 2px 0; }
+@media (hover: hover) {
+  .nav ul .hud:hover .br { inset: 6px 2px; }
+}
+
+/* ---------- J. Press-into-shadow buttons ---------- */
+/* The violet shadow is a drop-shadow on the link, because the face's clip-path would cut off a box-shadow. */
+.btn-row { display: flex; flex-wrap: wrap; gap: 18px 22px; }
+.press {
+  display: inline-block; text-decoration: none;
+  font: 600 1rem var(--head); letter-spacing: .02em;
+  filter: drop-shadow(5px 5px 0 var(--dviolet));
+  transition: transform .1s ease-out, filter .1s ease-out;
+}
+.press .face {
+  display: flex; align-items: center; min-height: 44px;
+  padding: 10px 22px;
+  color: var(--bg); background: var(--pink);
+  clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
+}
+.press.small { font-size: .92rem; }
+.press.small .face { padding: 8px 16px; }
+@media (hover: hover) {
+  .press:hover { transform: translate(2px, 2px); filter: drop-shadow(3px 3px 0 var(--dviolet)); }
+}
+.press:active { transform: translate(5px, 5px); filter: drop-shadow(0 0 0 var(--dviolet)); }
+
+/* ---------- Hero ---------- */
+.hero {
+  position: relative;
+  min-height: calc(100svh - var(--nav-h));
+  display: flex; align-items: center;
+  padding: 64px 0;
+  overflow: hidden;
+}
+/* G: the shard canvas fills the hero, behind the text */
+.shards { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.hero .wrap { position: relative; z-index: 1; width: 100%; }
+.hero-text { max-width: 560px; }
+
+/* B: decrypt name */
+.name { font-size: clamp(3rem, 11vw, 5.5rem); font-weight: 700; letter-spacing: .01em; white-space: nowrap; }
+.name .g { color: var(--lviolet); }
+.name .g.p { color: var(--pink); }
+
+/* role line: hidden until it has text */
+.role { font-size: clamp(1.05rem, 2.4vw, 1.3rem); color: var(--muted); margin-top: 12px; }
+.role:empty { display: none; }
+
+/* ---------- E. Boot status lines ---------- */
+.boot { margin: 28px 0 32px; font: 400 .9rem var(--mono); max-width: 380px; }
+.boot ol { list-style: none; margin: 0; padding: 0; }
+.boot li { display: flex; align-items: center; gap: 8px; min-height: 1.9em; }
+.boot .prompt { color: var(--lviolet); }
+.boot .txt { flex: 1; white-space: pre; color: var(--muted); }
+.pill { font: 700 .7rem var(--mono); color: var(--bg); background: var(--green); padding: 1px 8px; }
+.boot-ready { margin-top: 10px; }
+/* While JS types the lines, rows and pills wait hidden. Without JS all of it simply shows. */
+.boot.typing li:not(.started) { visibility: hidden; }
+.boot.typing .pill { visibility: hidden; }
+.boot.typing .pill.show { visibility: visible; animation: pop .18s ease-out; }
+.boot.typing .boot-ready { opacity: 0; transform: translateY(6px); transition: opacity .25s, transform .25s; }
+.boot.typing .boot-ready.show { opacity: 1; transform: none; }
+@keyframes pop { from { transform: scale(.4); } to { transform: scale(1); } }
+
+/* ---------- K. Shard dividers (static) ---------- */
+.divider { display: block; width: 100%; height: 48px; }
+.divider.flip { transform: scaleX(-1); } /* mirrored so neighbours don't look copied */
+
+/* ---------- Sections ---------- */
+.section { padding: 56px 0 80px; }
+.sec-head { display: flex; align-items: center; gap: 14px; margin-bottom: 36px; }
+.sec-head h2 { font-size: clamp(2rem, 5vw, 2.8rem); font-weight: 700; }
+
+/* H: slash next to each heading. JS adds .armed (hidden) and then .open (it drops in). */
+.slash { flex: none; width: 18px; height: 56px; transform-origin: top; }
+.armed .slash { transform: scaleY(0); }
+.armed.open .slash { animation: drop .28s cubic-bezier(.2, .9, .2, 1) forwards; }
+@keyframes drop {
+  0% { transform: scaleY(0); }
+  70% { transform: scaleY(1.04) translateX(2px); }
+  100% { transform: scaleY(1); }
+}
+
+/* ---------- I. Chat-card About ---------- */
+.chat-wrap { filter: drop-shadow(7px 7px 0 var(--dviolet)); max-width: 680px; }
+/* no About text yet means no card */
+.chat-wrap:has(#about-text:empty) { display: none; }
+.chat {
+  display: grid; grid-template-columns: 64px 1fr; gap: 18px;
+  background: var(--surface);
+  padding: 22px 24px 22px 20px;
+  clip-path: polygon(18px 0, calc(100% - 18px) 0, 100% 18px, 100% 100%, 18px 100%, 0 calc(100% - 18px), 0 18px);
+}
+.chat-avatar { width: 64px; height: 64px; border: 2px solid var(--violet); background: var(--bg); }
+.chat-avatar svg { display: block; width: 100%; height: 100%; }
+.chat-head {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+  font: 700 .8rem var(--mono); letter-spacing: .08em; text-transform: uppercase;
+}
+.chat-head .sep { color: var(--violet); }
+.chat-head .chan { color: var(--muted); font-weight: 400; }
+#about-text { margin-top: 12px; border-left: 2px solid var(--violet); padding-left: 14px; }
+#about-text p + p { margin-top: 10px; }
+
+/* ---------- Skills ---------- */
+.skills-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px; align-items: start; }
+.skill-group { filter: drop-shadow(6px 6px 0 var(--dviolet)); }
+.panel { background: var(--surface); padding: 24px; clip-path: var(--chamfer); }
+.panel h3 { font-size: 1.3rem; font-weight: 600; color: var(--pink); margin-bottom: 14px; }
+.panel dl { margin: 0; }
+.panel dt { font-weight: 600; }
+.panel dd { margin: 2px 0 14px; color: var(--muted); font-size: .93rem; }
+.panel dd:last-child { margin-bottom: 0; }
+
+/* ---------- Projects ---------- */
+.projects { display: grid; gap: 56px; }
+
+/* C: afterimage echo. Three colored copies sit behind each card.
+   The violet one rests offset as the card's shadow; on hover or focus inside, all three slide out. */
+.echo { position: relative; }
+.echo .ghost {
+  position: absolute; inset: 0;
+  clip-path: var(--chamfer);
+  transition: transform .28s cubic-bezier(.2, .8, .2, 1);
+}
+.echo .g1 { background: var(--pink); }
+.echo .g2 { background: var(--dviolet); transform: translate(7px, 7px); transition-delay: .04s; }
+.echo .g3 { background: var(--violet); transition-delay: .08s; }
+@media (hover: hover) {
+  .echo:hover .g1 { transform: translate(-10px, -6px); }
+  .echo:hover .g2 { transform: translate(10px, 8px); }
+  .echo:hover .g3 { transform: translate(18px, 14px); }
+}
+.echo:focus-within .g1 { transform: translate(-10px, -6px); }
+.echo:focus-within .g2 { transform: translate(10px, 8px); }
+.echo:focus-within .g3 { transform: translate(18px, 14px); }
+
+/* the card itself: text on the left, screenshot on the right */
+.card {
+  position: relative; z-index: 1;
+  background: var(--surface);
+  clip-path: var(--chamfer);
+  padding: 32px;
+  display: grid; gap: 32px; align-items: start;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  grid-template-areas: "text shot";
+}
+.card-text { grid-area: text; }
+.card .shot { grid-area: shot; }
+/* tall phone screenshot: give it only the width it needs */
+.card.tall { grid-template-columns: minmax(0, 1fr) auto; }
+/* card without a screenshot: text only, kept to a readable line length */
+.card.no-shot { grid-template-columns: minmax(0, 1fr); grid-template-areas: "text"; }
+.card.no-shot .card-text { max-width: 70ch; }
+
+/* small mono labels: the one above each title and "Project stack" above the chips */
+.kicker, .stack-label { font: 500 .78rem var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--lviolet); }
+.kicker { margin-bottom: 8px; text-wrap: balance; } /* balance: if it wraps, no word is left alone on a line */
+.card h3 { font-size: clamp(1.5rem, 3vw, 1.9rem); font-weight: 700; }
+.what { margin-top: 12px; }
+.problem { margin-top: 8px; color: var(--muted); }
+
+/* A: MY PART tag with a pink rule beside the text */
+.mypart { border-left: 3px solid var(--pink); padding: 2px 0 2px 14px; margin-top: 18px; }
+.mypart p { margin-top: 8px; }
+
+/* tech chips */
+.stack-label { margin-top: 18px; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; margin: 8px 0 0; padding: 0; }
+.chips li { font: 400 .78rem var(--mono); color: var(--text); border: 1px solid var(--violet); padding: 2px 8px; }
+
+.links { display: flex; flex-wrap: wrap; gap: 16px 20px; margin-top: 24px; }
+
+/* ---------- F. CRT glitch screenshot ---------- */
+/* Layers copy the image (from --shot) and only show on hover: two tinted copies shift sideways,
+   three thin slices jitter, and ::after adds scanlines. */
+.shot { position: relative; margin: 0; border: 1px solid var(--line); line-height: 0; }
+.shot img { width: 100%; }
+.tall .shot { justify-self: center; }
+.tall .shot img { width: auto; max-height: 480px; }
+.crt .layer, .crt .slice {
+  position: absolute; inset: 0;
+  background: var(--shot) 0 0 / 100% 100% no-repeat;
+  opacity: 0; pointer-events: none;
+}
+.crt .tint-p { background: var(--shot) 0 0 / 100% 100% no-repeat, var(--pink); background-blend-mode: multiply; mix-blend-mode: screen; }
+.crt .tint-v { background: var(--shot) 0 0 / 100% 100% no-repeat, var(--violet); background-blend-mode: multiply; mix-blend-mode: screen; }
+/* the image each glitch copies (paths are relative to this css folder) */
+.shot-lago { --shot: url("../images/lago.png"); }
+.shot-monkeys { --shot: url("../images/typing-monkeys.png"); }
+.shot-desk { --shot: url("../images/study-desk.jpg"); }
+.crt .s1 { clip-path: inset(14% 0 68% 0); }
+.crt .s2 { clip-path: inset(44% 0 42% 0); }
+.crt .s3 { clip-path: inset(70% 0 14% 0); }
+.crt::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0;
+  background: repeating-linear-gradient(0deg, rgba(14, 11, 22, .45) 0 1px, transparent 1px 3px);
+  transition: opacity .15s;
+}
+@media (hover: hover) {
+  .crt:hover::after { opacity: 1; }
+  .crt:hover .tint-p { opacity: .55; transform: translateX(-4px); }
+  .crt:hover .tint-v { opacity: .45; transform: translateX(4px); }
+  .crt:hover .slice { opacity: 1; }
+  .crt:hover .s1 { animation: jit1 .5s steps(1) 2 forwards; }
+  .crt:hover .s2 { animation: jit2 .5s steps(1) 2 forwards; }
+  .crt:hover .s3 { animation: jit3 .5s steps(1) 2 forwards; }
+}
+@keyframes jit1 { 0% { transform: translateX(-14px); } 30% { transform: translateX(8px); } 60% { transform: translateX(-4px); } 100% { transform: translateX(-10px); } }
+@keyframes jit2 { 0% { transform: translateX(18px); } 30% { transform: translateX(-10px); } 60% { transform: translateX(6px); } 100% { transform: translateX(12px); } }
+@keyframes jit3 { 0% { transform: translateX(-8px); } 30% { transform: translateX(14px); } 60% { transform: translateX(-12px); } 100% { transform: translateX(-6px); } }
+
+/* ---------- Contact ---------- */
+.btn-row.big .press { font-size: 1.2rem; }
+.btn-row.big .press .face { padding: 14px 28px; }
+.email-line { margin-top: 28px; font: 400 .95rem var(--mono); color: var(--muted); }
+
+/* ---------- Phones and narrow screens ---------- */
+@media (max-width: 860px) {
+  .skills-grid { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 760px) {
+  /* one column, screenshot above the text */
+  .card, .card.tall {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "shot" "text";
+    padding: 22px;
+    gap: 22px;
+  }
+  .tall .shot img { max-height: 420px; }
+  .chat { grid-template-columns: 1fr; }
+  .section { padding: 40px 0 64px; }
+}
+@media (max-width: 420px) {
+  /* keep the nav on one compact row */
+  .wrap { padding: 0 14px; }
+  .nav-name { font-size: .95rem; }
+  .nav ul { gap: 0; }
+  .nav ul a { padding: 0 6px; font-size: .76rem; }
+  /* smaller, tighter title labels so the longest one fits on one line at 375px */
+  .kicker { font-size: .7rem; letter-spacing: .02em; }
+}
+
+/* ---------- Reduced motion: every animation off, content shown at once ---------- */
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after {
+    animation-duration: .001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .001ms !important;
+    transition-delay: 0s !important;
+  }
+  .crt .layer, .crt .slice { display: none; }    /* no glitch, only still scanlines */
+  .press:hover, .press:active { transform: none; } /* shadow still shrinks, button doesn't travel */
+  .armed .slash { transform: none; }               /* slash shown in place */
+}

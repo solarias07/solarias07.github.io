@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Diego Arias</title>
+<!-- empty icon so the browser doesn't request a missing favicon.ico -->
+<link rel="icon" href="data:,">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+<script src="js/main.js" defer></script>
+</head>
+<body>
+
+<!-- Sticky nav: name jumps to the top, links jump to sections -->
+<header class="nav">
+  <div class="wrap">
+    <a class="nav-name" href="#top">Diego Arias</a>
+    <nav aria-label="Sections">
+      <ul>
+        <li><a class="hud" href="#about">About<span class="br" aria-hidden="true"></span></a></li>
+        <li><a class="hud" href="#skills">Skills<span class="br" aria-hidden="true"></span></a></li>
+        <li><a class="hud" href="#projects">Projects<span class="br" aria-hidden="true"></span></a></li>
+        <li><a class="hud" href="#contact">Contact<span class="br" aria-hidden="true"></span></a></li>
+      </ul>
+    </nav>
+  </div>
+</header>
+
+<main>
+
+  <!-- ========== Hero ========== -->
+  <section class="hero" id="top">
+    <!-- G: shard field, drawn by js/main.js. Decoration only. -->
+    <canvas class="shards" id="shards" aria-hidden="true"></canvas>
+
+    <div class="wrap">
+      <div class="hero-text">
+        <!-- B: screen readers get the plain name; the scrambling copy is hidden from them -->
+        <h1 class="name">
+          <span class="sr-only">Diego Arias</span>
+          <span id="decrypt" data-text="Diego Arias" aria-hidden="true">Diego Arias</span>
+        </h1>
+
+        <!-- role line from Diego -->
+        <p class="role" id="role"></p>
+
+        <!-- E: boot lines. The full text is here, so it still shows if JS is off. -->
+        <div class="boot" id="boot" aria-hidden="true">
+          <ol>
+            <li><span class="prompt">&gt;</span><span class="txt">boot portfolio ............</span><span class="pill">OK</span></li>
+            <li><span class="prompt">&gt;</span><span class="txt">load projects [4] .........</span><span class="pill">OK</span></li>
+            <li><span class="prompt">&gt;</span><span class="txt">open contact ..............</span><span class="pill">OK</span></li>
+          </ol>
+          <p class="boot-ready" id="boot-ready"><span class="tag">READY</span></p>
+        </div>
+
+        <!-- J: press-into-shadow buttons -->
+        <div class="btn-row">
+          <a class="press hud" href="#projects"><span class="face">See my projects</span><span class="br" aria-hidden="true"></span></a>
+          <a class="press hud" href="#contact"><span class="face">Contact me</span><span class="br" aria-hidden="true"></span></a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- K: static shard divider -->
+  <svg class="divider" viewBox="0 0 1200 70" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+    <polygon fill="#7C4DFF" points="0,0 1200,0 1200,30 1130,44 1060,26 980,52 900,30 840,46 760,22 690,50 600,28 520,48 450,24 380,54 300,30 230,46 150,24 80,48 0,30"/>
+    <polygon fill="#FF2E63" points="0,0 1200,0 1200,22 1130,36 1060,18 980,44 900,22 840,38 760,14 690,42 600,20 520,40 450,16 380,46 300,22 230,38 150,16 80,40 0,22"/>
+    <polygon fill="#0E0B16" points="0,0 1200,0 1200,14 1130,28 1060,10 980,36 900,14 840,30 760,6 690,34 600,12 520,32 450,8 380,38 300,14 230,30 150,8 80,32 0,14"/>
+    <polygon fill="#A78BFA" points="610,52 640,48 622,62"/>
+    <polygon fill="#FF2E63" points="1010,56 1034,50 1024,66"/>
+  </svg>
+
+  <!-- ========== About ========== -->
+  <!-- H: "reveal" sections open through a jagged shape when they scroll in -->
+  <section class="section reveal" id="about" aria-labelledby="about-h">
+    <div class="wrap reveal-in">
+      <div class="sec-head">
+        <svg class="slash" viewBox="0 0 26 200" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+          <polygon fill="#7C4DFF" points="2,0 12,0 10,18 13,40 8,64 12,92 7,120 11,150 6,176 10,200 0,200 3,172 0,140 4,110 1,80 5,52 1,26"/>
+          <polygon fill="#FF2E63" points="8,0 24,0 21,22 25,48 20,74 24,104 19,132 23,160 19,186 22,200 7,200 10,176 6,150 11,120 7,92 12,64 8,40 11,18"/>
+          <rect x="14.5" y="0" width="1.6" height="200" fill="#EDEAF5"/>
+        </svg>
+        <h2 id="about-h">About</h2>
+      </div>
+
+      <!-- I: chat-card About. CSS hides the card while #about-text is empty. -->
+      <div class="chat-wrap">
+        <article class="chat">
+          <div class="chat-avatar" aria-hidden="true">
+            <svg viewBox="0 0 64 64" focusable="false">
+              <polygon points="8,10 40,4 30,22 56,16 36,40 50,58 20,46 6,56 14,32" fill="#FF2E63"/>
+              <polygon points="12,34 26,28 22,50 10,54" fill="#A78BFA"/>
+              <polygon points="40,8 58,6 50,22" fill="#7C4DFF"/>
+            </svg>
+          </div>
+          <div>
+            <p class="chat-head"><span>Diego Arias</span><span class="sep" aria-hidden="true">/</span><span class="chan">about</span></p>
+            <!-- About text from Diego -->
+            <div id="about-text"></div>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <svg class="divider flip" viewBox="0 0 1200 70" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+    <polygon fill="#7C4DFF" points="0,0 1200,0 1200,30 1130,44 1060,26 980,52 900,30 840,46 760,22 690,50 600,28 520,48 450,24 380,54 300,30 230,46 150,24 80,48 0,30"/>
+    <polygon fill="#FF2E63" points="0,0 1200,0 1200,22 1130,36 1060,18 980,44 900,22 840,38 760,14 690,42 600,20 520,40 450,16 380,46 300,22 230,38 150,16 80,40 0,22"/>
+    <polygon fill="#0E0B16" points="0,0 1200,0 1200,14 1130,28 1060,10 980,36 900,14 840,30 760,6 690,34 600,12 520,32 450,8 380,38 300,14 230,30 150,8 80,32 0,14"/>
+    <polygon fill="#A78BFA" points="610,52 640,48 622,62"/>
+    <polygon fill="#FF2E63" points="1010,56 1034,50 1024,66"/>
+  </svg>
+
+  <!-- ========== Skills ========== -->
+  <section class="section reveal" id="skills" aria-labelledby="skills-h">
+    <div class="wrap reveal-in">
+      <div class="sec-head">
+        <svg class="slash" viewBox="0 0 26 200" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+          <polygon fill="#7C4DFF" points="2,0 12,0 10,18 13,40 8,64 12,92 7,120 11,150 6,176 10,200 0,200 3,172 0,140 4,110 1,80 5,52 1,26"/>
+          <polygon fill="#FF2E63" points="8,0 24,0 21,22 25,48 20,74 24,104 19,132 23,160 19,186 22,200 7,200 10,176 6,150 11,120 7,92 12,64 8,40 11,18"/>
+          <rect x="14.5" y="0" width="1.6" height="200" fill="#EDEAF5"/>
+        </svg>
+        <h2 id="skills-h">Skills</h2>
+      </div>
+
+      <!-- Each skill (dt) is followed by where I used it (dd) -->
+      <div class="skills-grid">
+        <div class="skill-group">
+          <div class="panel">
+            <h3>Built with</h3>
+            <dl>
+              <dt>TypeScript, React, Next.js, Supabase</dt>
+              <dd>Littafin Fasaha; fixes to Typing Monkeys with Claude Code</dd>
+              <dt>Python for data</dt>
+              <dd>My extract script for the Typing Monkeys map data</dd>
+            </dl>
+          </div>
+        </div>
+        <div class="skill-group">
+          <div class="panel">
+            <h3>Workflow</h3>
+            <dl>
+              <dt>Git and GitHub pull requests</dt>
+              <dd>Merged PRs #3 and #4 and shipped PR #6 (Typing Monkeys); my PRs #96 and #99 (Littafin Fasaha)</dd>
+              <dt>Testing and bug reports</dt>
+              <dd>A 7-item bug list for Typing Monkeys; tested Study Desk with the pen</dd>
+              <dt>Working with Claude Code</dt>
+              <dd>Typing Monkeys, Project Lago and Study Desk</dd>
+            </dl>
+          </div>
+        </div>
+        <div class="skill-group">
+          <div class="panel">
+            <h3>Design</h3>
+            <dl>
+              <dt>UI research, wireframes and click-through prototypes</dt>
+              <dd>Typing Monkeys</dd>
+            </dl>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <svg class="divider" viewBox="0 0 1200 70" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+    <polygon fill="#7C4DFF" points="0,0 1200,0 1200,30 1130,44 1060,26 980,52 900,30 840,46 760,22 690,50 600,28 520,48 450,24 380,54 300,30 230,46 150,24 80,48 0,30"/>
+    <polygon fill="#FF2E63" points="0,0 1200,0 1200,22 1130,36 1060,18 980,44 900,22 840,38 760,14 690,42 600,20 520,40 450,16 380,46 300,22 230,38 150,16 80,40 0,22"/>
+    <polygon fill="#0E0B16" points="0,0 1200,0 1200,14 1130,28 1060,10 980,36 900,14 840,30 760,6 690,34 600,12 520,32 450,8 380,38 300,14 230,30 150,8 80,32 0,14"/>
+    <polygon fill="#A78BFA" points="610,52 640,48 622,62"/>
+    <polygon fill="#FF2E63" points="1010,56 1034,50 1024,66"/>
+  </svg>
+
+  <!-- ========== Projects ========== -->
+  <section class="section reveal" id="projects" aria-labelledby="projects-h">
+    <div class="wrap reveal-in">
+      <div class="sec-head">
+        <svg class="slash" viewBox="0 0 26 200" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+          <polygon fill="#7C4DFF" points="2,0 12,0 10,18 13,40 8,64 12,92 7,120 11,150 6,176 10,200 0,200 3,172 0,140 4,110 1,80 5,52 1,26"/>
+          <polygon fill="#FF2E63" points="8,0 24,0 21,22 25,48 20,74 24,104 19,132 23,160 19,186 22,200 7,200 10,176 6,150 11,120 7,92 12,64 8,40 11,18"/>
+          <rect x="14.5" y="0" width="1.6" height="200" fill="#EDEAF5"/>
+        </svg>
+        <h2 id="projects-h">Projects</h2>
+      </div>
+
+      <div class="projects">
+
+        <!-- Project card. C: the three .ghost spans are the echo copies behind the card. -->
+        <article class="echo" aria-labelledby="p-littafin">
+          <span class="ghost g3" aria-hidden="true"></span>
+          <span class="ghost g2" aria-hidden="true"></span>
+          <span class="ghost g1" aria-hidden="true"></span>
+          <div class="card no-shot">
+            <!-- My Students screenshot from Diego -->
+            <div class="card-text">
+              <p class="kicker">Team project: instructor dashboard</p>
+              <h3 id="p-littafin">Littafin Fasaha</h3>
+              <p class="problem">A language-first platform that teaches computing in Hausa, so learners skip the translation barrier.</p>
+              <!-- A: MY PART tag -->
+              <div class="mypart">
+                <span class="tag">My part</span>
+                <p>Built the My Students view and its query; wrote the Create Lesson form's state and validation myself and fixed its cursor bug.</p>
+              </div>
+              <p class="stack-label">Project stack</p>
+              <ul class="chips">
+                <li>Next.js</li><li>TypeScript</li><li>Supabase</li>
+              </ul>
+              <div class="links">
+                <a class="press small hud" href="https://learning-platform-eight-self.vercel.app" target="_blank" rel="noopener" aria-describedby="p-littafin"><span class="face">Live app</span><span class="br" aria-hidden="true"></span></a>
+                <a class="press small hud" href="https://github.com/Hajara-Yasmin-Isa/LearningPlatform" target="_blank" rel="noopener" aria-describedby="p-littafin"><span class="face">Code on GitHub</span><span class="br" aria-hidden="true"></span></a>
+                <a class="press small hud" href="https://github.com/Hajara-Yasmin-Isa/LearningPlatform/pull/96" target="_blank" rel="noopener" aria-describedby="p-littafin"><span class="face">PR #96</span><span class="br" aria-hidden="true"></span></a>
+                <a class="press small hud" href="https://github.com/Hajara-Yasmin-Isa/LearningPlatform/pull/99" target="_blank" rel="noopener" aria-describedby="p-littafin"><span class="face">PR #99</span><span class="br" aria-hidden="true"></span></a>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <article class="echo" aria-labelledby="p-lago">
+          <span class="ghost g3" aria-hidden="true"></span>
+          <span class="ghost g2" aria-hidden="true"></span>
+          <span class="ghost g1" aria-hidden="true"></span>
+          <div class="card">
+            <!-- F: the glitch layers copy this image; its path is also in css/style.css (.shot-lago) -->
+            <figure class="shot crt shot-lago">
+              <img src="images/lago.png" width="1280" height="800" loading="lazy" alt="Project Lago web map of Mexico City showing NISAR radar data, with the layer panel and landmarks list">
+              <span class="layer tint-p" aria-hidden="true"></span>
+              <span class="layer tint-v" aria-hidden="true"></span>
+              <span class="slice s1" aria-hidden="true"></span>
+              <span class="slice s2" aria-hidden="true"></span>
+              <span class="slice s3" aria-hidden="true"></span>
+            </figure>
+            <div class="card-text">
+              <p class="kicker">Team hackathon project: NASA Space Apps</p>
+              <h3 id="p-lago">Project Lago</h3>
+              <p class="problem">Mexico City is sinking; Lago puts a year of NASA and ISRO NISAR radar data on a map anyone can explore.</p>
+              <div class="mypart">
+                <span class="tag">My part</span>
+                <p>Set the study area, found and downloaded the NISAR data, caught that the Oct 30 pass was a noise artifact; built the layer switcher, legend, control panel and phone layout with Claude Code; presented the demo.</p>
+              </div>
+              <p class="stack-label">Project stack</p>
+              <ul class="chips">
+                <li>React</li><li>TypeScript</li><li>MapLibre GL</li><li>Python</li>
+              </ul>
+              <div class="links">
+                <a class="press small hud" href="https://yellow-desert-02401091e.4.azurestaticapps.net" target="_blank" rel="noopener" aria-describedby="p-lago"><span class="face">Live app</span><span class="br" aria-hidden="true"></span></a>
+                <a class="press small hud" href="https://github.com/BUILT-Illinois/built-to-last-nasa-space-apps-2026" target="_blank" rel="noopener" aria-describedby="p-lago"><span class="face">Code on GitHub</span><span class="br" aria-hidden="true"></span></a>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <article class="echo" aria-labelledby="p-monkeys">
+          <span class="ghost g3" aria-hidden="true"></span>
+          <span class="ghost g2" aria-hidden="true"></span>
+          <span class="ghost g1" aria-hidden="true"></span>
+          <!-- "tall" because this screenshot is a phone screen -->
+          <div class="card tall">
+            <figure class="shot crt shot-monkeys">
+              <img src="images/typing-monkeys.png" width="622" height="1111" loading="lazy" alt="Typing Monkeys app screen: a campus map above the Plan a walk panel with four walk goals">
+              <span class="layer tint-p" aria-hidden="true"></span>
+              <span class="layer tint-v" aria-hidden="true"></span>
+              <span class="slice s1" aria-hidden="true"></span>
+              <span class="slice s2" aria-hidden="true"></span>
+              <span class="slice s3" aria-hidden="true"></span>
+            </figure>
+            <div class="card-text">
+              <p class="kicker">CS 124 Honors team project</p>
+              <h3 id="p-monkeys">Typing Monkeys</h3>
+              <p class="what">Plans campus walks by goal (get there, burn calories, train, clear your mind).</p>
+              <p class="problem">For people who walk for a reason: instead of an A to B map, it helps you walk the way you want to walk.</p>
+              <div class="mypart">
+                <span class="tag">My part</span>
+                <p>UI research, wireframes, ran the theme vote, the 24-screen click-through set; built the map data (my Python extract script) and sent a 7-item bug list; on Dec 3 merged PRs #3 and #4 and shipped the sleeping-server fix (PR #6) with Claude Code.</p>
+              </div>
+              <p class="stack-label">Project stack</p>
+              <ul class="chips">
+                <li>React</li><li>TypeScript</li><li>Mapbox</li><li>FastAPI</li>
+              </ul>
+              <div class="links">
+                <a class="press small hud" href="https://typing-monkeys-routes.vercel.app" target="_blank" rel="noopener" aria-describedby="p-monkeys"><span class="face">Live app</span><span class="br" aria-hidden="true"></span></a>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <article class="echo" aria-labelledby="p-desk">
+          <span class="ghost g3" aria-hidden="true"></span>
+          <span class="ghost g2" aria-hidden="true"></span>
+          <span class="ghost g1" aria-hidden="true"></span>
+          <div class="card">
+            <figure class="shot crt shot-desk">
+              <img src="images/study-desk.jpg" width="1280" height="720" loading="lazy" alt="Study Desk with a Math 220 worksheet, a Claude chat panel and handwritten work in the notebook">
+              <span class="layer tint-p" aria-hidden="true"></span>
+              <span class="layer tint-v" aria-hidden="true"></span>
+              <span class="slice s1" aria-hidden="true"></span>
+              <span class="slice s2" aria-hidden="true"></span>
+              <span class="slice s3" aria-hidden="true"></span>
+            </figure>
+            <div class="card-text">
+              <p class="kicker">My CS 124 project</p>
+              <h3 id="p-desk">Study Desk</h3>
+              <p class="what">A study app with a notebook Claude can read, hint and quiz modes, and a honey oak desk look; built as a claude.ai artifact web app.</p>
+              <p class="problem">Puts my worksheets and notebook in one place where Claude sees the worksheet and my work as I write, so I can learn at my own pace with all the context it needs.</p>
+              <div class="mypart">
+                <span class="tag">My part</span>
+                <p>Chose the features and the look, set the finish-line checks, tested it with the pen; built it working with Claude Code.</p>
+              </div>
+              <p class="stack-label">Project stack</p>
+              <ul class="chips">
+                <li>JavaScript</li><li>Canvas</li><li>Claude API</li><li>MCP</li>
+              </ul>
+              <div class="links">
+                <a class="press small hud" href="https://youtu.be/SjX5TK_cEBk" target="_blank" rel="noopener" aria-describedby="p-desk"><span class="face">Watch demo (3:22)</span><span class="br" aria-hidden="true"></span></a>
+              </div>
+            </div>
+          </div>
+        </article>
+
+      </div>
+    </div>
+  </section>
+
+  <svg class="divider flip" viewBox="0 0 1200 70" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+    <polygon fill="#7C4DFF" points="0,0 1200,0 1200,30 1130,44 1060,26 980,52 900,30 840,46 760,22 690,50 600,28 520,48 450,24 380,54 300,30 230,46 150,24 80,48 0,30"/>
+    <polygon fill="#FF2E63" points="0,0 1200,0 1200,22 1130,36 1060,18 980,44 900,22 840,38 760,14 690,42 600,20 520,40 450,16 380,46 300,22 230,38 150,16 80,40 0,22"/>
+    <polygon fill="#0E0B16" points="0,0 1200,0 1200,14 1130,28 1060,10 980,36 900,14 840,30 760,6 690,34 600,12 520,32 450,8 380,38 300,14 230,30 150,8 80,32 0,14"/>
+    <polygon fill="#A78BFA" points="610,52 640,48 622,62"/>
+    <polygon fill="#FF2E63" points="1010,56 1034,50 1024,66"/>
+  </svg>
+
+  <!-- ========== Contact ========== -->
+  <section class="section reveal" id="contact" aria-labelledby="contact-h">
+    <div class="wrap reveal-in">
+      <div class="sec-head">
+        <svg class="slash" viewBox="0 0 26 200" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+          <polygon fill="#7C4DFF" points="2,0 12,0 10,18 13,40 8,64 12,92 7,120 11,150 6,176 10,200 0,200 3,172 0,140 4,110 1,80 5,52 1,26"/>
+          <polygon fill="#FF2E63" points="8,0 24,0 21,22 25,48 20,74 24,104 19,132 23,160 19,186 22,200 7,200 10,176 6,150 11,120 7,92 12,64 8,40 11,18"/>
+          <rect x="14.5" y="0" width="1.6" height="200" fill="#EDEAF5"/>
+        </svg>
+        <h2 id="contact-h">Contact</h2>
+      </div>
+
+      <div class="btn-row big">
+        <a class="press hud" href="mailto:dsaria@illinois.edu"><span class="face">Email me</span><span class="br" aria-hidden="true"></span></a>
+        <a class="press hud" href="https://github.com/solarias07" target="_blank" rel="noopener"><span class="face">GitHub</span><span class="br" aria-hidden="true"></span></a>
+        <a class="press hud" href="https://www.linkedin.com/in/diego-arias-link/" target="_blank" rel="noopener"><span class="face">LinkedIn</span><span class="br" aria-hidden="true"></span></a>
+      </div>
+      <p class="email-line">dsaria@illinois.edu</p>
+    </div>
+  </section>
+
+</main>
+
+</body>
+</html>

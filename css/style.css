@@ -20,6 +20,11 @@
   --nav-h: 60px;
   /* chamfered shape: top-left and bottom-right corners cut off */
   --chamfer: polygon(14px 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%, 0 14px);
+  /* Grain and scanlines (decoration). images/grain.png is fine scanlines over noise, already at 4%
+     strength, baked once into a small tile. It's painted as a background layer on the page and the
+     big panels, so the browser draws it once with them; a full-screen layer blended over everything
+     cost the graphics card a lot on every frame of a scroll. 162px = 54 scanlines of 3px, so it tiles seamlessly. */
+  --grain: url("../images/grain.png") 0 0 / 162px 162px;
 }
 
 /* ---------- Base ---------- */
@@ -30,7 +35,7 @@ html {
 }
 body {
   margin: 0;
-  background: var(--bg);
+  background: var(--grain), var(--bg);
   color: var(--text);
   font: 400 1rem/1.65 var(--body);
   overflow-x: clip; /* echo copies and shards never cause sideways scrolling */
@@ -57,7 +62,7 @@ a { color: var(--lviolet); }
 /* ---------- Nav ---------- */
 .nav {
   position: sticky; top: 0; z-index: 20;
-  background: rgba(14, 11, 22, .92);
+  background: var(--grain), rgba(14, 11, 22, .92);
   backdrop-filter: blur(6px);
   border-bottom: 1px solid var(--line);
 }
@@ -280,7 +285,7 @@ a { color: var(--lviolet); }
    the content on each side to cover card shadows. */
 .reveal-in { position: relative; }
 .veil { position: absolute; inset: -8px -12px -24px; z-index: 5; overflow: hidden; pointer-events: none; }
-.veil-sheet { position: absolute; left: 0; right: 0; top: 0; background: var(--bg); will-change: transform; }
+.veil-sheet { position: absolute; left: 0; right: 0; top: 0; background: var(--grain), var(--bg); will-change: transform; }
 
 /* H: slash next to each heading. JS adds .armed (hidden) and then .open (it drops in). */
 .slash { flex: none; width: 18px; height: 56px; transform-origin: top; }
@@ -435,7 +440,7 @@ a { color: var(--lviolet); }
 }
 
 /* quick-facts card: one chip style for all, so none looks more important */
-.about-card { margin-top: 2.5rem; padding: 30px 24px 34px; background: #17121F; border: 1px solid #2E2742; }
+.about-card { margin-top: 2.5rem; padding: 30px 24px 34px; background: var(--grain), #17121F; border: 1px solid #2E2742; }
 .about-card-head { font: 700 .75rem var(--mono); letter-spacing: .14em; color: var(--green); margin-bottom: 16px; }
 .about-chips { display: flex; flex-wrap: wrap; gap: 10px; list-style: none; margin: 0; padding: 0; }
 .about-chips li {
@@ -447,7 +452,7 @@ a { color: var(--lviolet); }
 /* ---------- Skills "loadout" (option C) ---------- */
 /* One chamfered panel: a top line, a note, then the slots (tabs) beside their readout cards. */
 .lo-wrap { filter: drop-shadow(6px 6px 0 var(--dviolet)); } /* the clip-path would cut off a box-shadow */
-.lo-panel { background: var(--surface); clip-path: var(--chamfer); padding: 28px 32px 32px; }
+.lo-panel { background: var(--grain), var(--surface); clip-path: var(--chamfer); padding: 28px 32px 32px; }
 .lo-top {
   display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px;
   padding-bottom: 18px; border-bottom: 1px solid var(--line);
@@ -470,7 +475,7 @@ a { color: var(--lviolet); }
   width: 100%; min-height: 56px; padding: 10px 14px 10px 16px;
   text-align: left; cursor: pointer;
   font: inherit; color: var(--text);
-  background: var(--bg); border: 1px solid var(--line);
+  background: var(--grain), var(--bg); border: 1px solid var(--line);
 }
 .slot-name { font: 600 1.05rem var(--head); }
 .slot-count { font: 500 .74rem var(--mono); color: var(--muted); white-space: nowrap; }
@@ -479,7 +484,7 @@ a { color: var(--lviolet); }
   .slot:hover { border-color: var(--violet); }
 }
 /* the open slot: lighter fill, violet border, pink bar on the left, pink count */
-.slot[aria-selected="true"] { background: var(--surface); border-color: var(--violet); }
+.slot[aria-selected="true"] { background: var(--grain), var(--surface); border-color: var(--violet); }
 .slot[aria-selected="true"]::before {
   content: ""; position: absolute; left: -1px; top: -1px; bottom: -1px; width: 4px; background: var(--pink);
 }
@@ -488,7 +493,7 @@ a { color: var(--lviolet); }
 
 /* readout cards */
 .lo-cards { display: grid; gap: 28px; }
-.lo-card { background: var(--bg); border: 1px solid var(--line); padding: 22px 24px 24px; }
+.lo-card { background: var(--grain), var(--bg); border: 1px solid var(--line); padding: 22px 24px 24px; }
 .lo-kicker { font: 500 .74rem var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--lviolet); }
 .lo-card h3 { font-size: clamp(1.25rem, 2.4vw, 1.5rem); font-weight: 600; margin-top: 8px; }
 /* what I did: a list with a violet rule down its left side */
@@ -568,7 +573,7 @@ a { color: var(--lviolet); }
 /* the card itself: text on the left, screenshot on the right */
 .card {
   position: relative; z-index: 1;
-  background: var(--surface);
+  background: var(--grain), var(--surface);
   clip-path: var(--chamfer);
   padding: 32px;
   display: grid; gap: 32px; align-items: start;
@@ -584,7 +589,7 @@ a { color: var(--lviolet); }
   grid-area: shot; align-self: stretch;
   display: flex; align-items: center; justify-content: center;
   min-height: 240px; padding: 20px;
-  background: var(--bg); border: 1px solid var(--line);
+  background: var(--grain), var(--bg); border: 1px solid var(--line);
 }
 .shot-art svg { display: block; width: 100%; max-width: 420px; height: auto; }
 
@@ -682,7 +687,7 @@ a { color: var(--lviolet); }
 .tile.primary .tile-edge { background: var(--pink); }
 .tile-in {
   display: flex; align-items: center; gap: 20px; min-height: 96px; padding: 20px 26px;
-  background: var(--surface); clip-path: var(--chamfer);
+  background: var(--grain), var(--surface); clip-path: var(--chamfer);
 }
 .glyph { display: grid; place-items: center; width: 56px; height: 56px; flex: none; background: var(--bg); border: 1px solid var(--line); color: var(--pink); }
 .glyph .ico { width: 28px; height: 28px; }
@@ -878,17 +883,6 @@ a { color: var(--lviolet); }
     clip-path: polygon(50% 0, 100% 100%, 0 100%);
     transition: left .2s ease-out; /* slides to the new chip (instant under reduced motion) */
   }
-}
-
-/* ---------- Grain and scanlines over the whole page ---------- */
-/* Decoration only: a still layer at 4% opacity on top of everything. pointer-events: none lets
-   every click and tap go through it. The grain is a tiny SVG noise image written inside the CSS. */
-body::after {
-  content: ""; position: fixed; inset: 0; z-index: 100;
-  pointer-events: none; opacity: .04;
-  background:
-    repeating-linear-gradient(0deg, #FFFFFF 0 1px, transparent 1px 3px),
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 
 /* ---------- Big-screen HUD (2000px and up) ---------- */

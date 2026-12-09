@@ -312,10 +312,14 @@ a { color: var(--lviolet); }
 .about-chap { padding: .85em 0; border-top: 1px solid var(--line); }
 .about-chap:first-child { padding-top: 0; border-top: 0; }
 .about-chap:last-child { padding-bottom: 0; }
-/* the first chapter is the big "Hey" header */
+/* pretty: the browser avoids leaving one short word alone on a paragraph's last line */
+.about-chap { text-wrap: pretty; }
+/* the first chapter is the big "Hey" header. balance: its lines come out about the same length,
+   so "CS + Linguistics." is never left alone on the last line */
 .about-chap.lede {
   max-width: 36ch; padding-bottom: 1.1em;
   font-size: clamp(1.375rem, 1vw + .625rem, 1.875rem); line-height: 1.45; color: var(--text);
+  text-wrap: balance;
 }
 /* chapter label at the start of each paragraph */
 .about-label {

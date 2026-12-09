@@ -202,7 +202,7 @@ a { color: var(--lviolet); }
 }
 
 /* ---------- I. Chat-card About ---------- */
-.chat-wrap { filter: drop-shadow(7px 7px 0 var(--dviolet)); max-width: 680px; }
+.chat-wrap { filter: drop-shadow(7px 7px 0 var(--dviolet)); max-width: 740px; }
 /* no About text yet means no card */
 .chat-wrap:has(#about-text:empty) { display: none; }
 .chat {
@@ -219,8 +219,8 @@ a { color: var(--lviolet); }
 }
 .chat-head .sep { color: var(--violet); }
 .chat-head .chan { color: var(--muted); font-weight: 400; }
-/* body text stays in Inter; 65ch keeps lines a comfortable reading length */
-#about-text { margin-top: 12px; border-left: 2px solid var(--violet); padding-left: 14px; max-width: 65ch; }
+/* body text stays in Inter; 73ch keeps lines a comfortable reading length, a little wider than the usual 65 */
+#about-text { margin-top: 12px; border-left: 2px solid var(--violet); padding-left: 14px; max-width: 73ch; }
 #about-text p + p { margin-top: 14px; } /* clear gap between the 5 paragraphs */
 
 /* Decorative shard burst beside the chat card. Hidden until there's room for two columns. */
@@ -234,6 +234,11 @@ a { color: var(--lviolet); }
   .about-grid .chat-wrap { max-width: none; }
   /* the art stays in view while you read the long card */
   .about-art { display: block; position: sticky; top: calc(var(--nav-h) + 32px); }
+}
+/* From 1440px the art column is wider than the art itself (460px max), so give that spare
+   room to the card: the text gets a little wider and the art stays the same size. */
+@media (min-width: 1440px) {
+  .about-grid { grid-template-columns: minmax(0, 1fr) 460px; }
 }
 
 /* ---------- Skills "loadout" ---------- */

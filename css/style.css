@@ -156,6 +156,7 @@ a { color: var(--lviolet); }
   display: flex; align-items: center;
   padding: 64px 0;
   overflow: hidden;
+  touch-action: pan-y pinch-zoom; /* a sideways drag moves shards; swiping up or down still scrolls, pinch still zooms */
 }
 /* G: the shard canvas fills the hero, behind the text */
 .shards { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }

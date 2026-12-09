@@ -1,5 +1,5 @@
 // main.js: the moving parts of the page.
-// First the shard blocks: the SHARD KIT that every shard on the page is drawn with.
+// First the shard blocks: the SHARD KIT that every shard on the page is drawn with, and the HERO FIELD.
 // Then the page wiring: B decrypt name, E boot lines, G shard field, H section reveal, heading glitch-in, HUD nav readout, console message.
 // Every effect checks for reduced motion first and, if it's on, shows the finished state at once.
 
@@ -164,6 +164,424 @@ var SHARD_KIT = (function () {
 /* ======================= end of SHARD KIT ======================= */
 
 
+/* ======================================================================
+   HERO FIELD v3: the shard field behind the hero. Uses the SHARD KIT.
+   H2's layout, sizes, springs and reactions, with H1's ease-in on load.
+
+   Use:
+     var field = HERO_FIELD.create({
+       canvas: document.getElementById("shards"),   // fills the hero, behind the text
+       stage:  document.getElementById("top"),      // the hero: gets the pointer and touch events
+       avoid:  [nameEl, roleEl, bootEl, buttonsEl], // boxes the shards keep off
+       isReduced: function () { return matchMedia("(prefers-reduced-motion: reduce)").matches; }
+     });
+     field.replay();   // run the ease-in again
+     field.refresh();  // call after the reduced motion setting changes
+
+   How a layout is built (the same every visit, from a fixed seed):
+     1. 3 to 5 big shards sit on the corners and edges, partly off screen,
+        pointing away from the name like a burst.
+     2. A band of medium shards, then many small chips; sizes follow a
+        power law (lots of small, few large). Spots are picked at random
+        but kept more often near the edges and corners, near the big
+        shards' tails, and never on the text. Each new shard must keep a
+        gap from the others, so nothing clumps.
+     3. Each shard gets a depth z from 0 (far) to 1 (near). Far ones are
+        small, plain violet, dimmer and slower; near ones move most.
+
+   How it moves:
+     On load (H1): far shards fade in first, near ones last, each easing
+     out from a spot pulled slightly toward the name, like a slow push in.
+     That pull is cut down per shard so no shard crosses the text, even
+     mid ease-in.
+     After that (H2): every shard is a springy weight tied to its home.
+       target = small drift around home + parallax from the pointer
+       force  = spring toward target + push away from the pointer
+                + a pull along a fast swipe (fling), which also spins it
+     Pushed shards tilt edge on and flash pale pink, and a slow glint
+     wave crosses every 9 s. Shards pushed onto the text slide back off.
+     The loop takes small fixed steps (120 per second) whatever the
+     screen's refresh rate, and stops when the hero is off screen or the
+     tab is hidden.
+   ====================================================================== */
+var HERO_FIELD = (function () {
+  "use strict";
+  var K = SHARD_KIT;
+  var ALL = ["needle", "notch", "splinter", "hook", "fang", "dart"];
+  var BIG = ["fang", "notch", "hook", "fang", "needle"];
+
+  // Units: px, seconds.
+  var P = {
+    spring: 38, zeta: 0.42,       // spring stiffness, and damping (below 1 = snaps back with a little bounce)
+    push: 7000, radius: 170,      // pointer push strength and reach
+    speedPush: 1, fling: 4,       // extra push from a fast pointer, and pull along a swipe
+    torque: 0.0012, rotZeta: 0.35,// how much a push turns a shard, and how bouncy that turn is
+    parallax: 12, cam: 9,         // how far near shards slide with the pointer, and how quickly
+    drift: 5, period: [8, 13],    // idle drift size and its period range
+    spin: 0.035,                  // idle turn, radians
+    tiltGain: 0.008,              // shards tilt edge on when pushed and flash a highlight
+    sweep: 9,                     // a slow glint wave crosses every 9 s
+    density: 1, wall: 3200,       // how many shards, and how hard the text pushes stray ones off
+    easeIn: 1.8,                  // H1's ease-in: seconds per shard
+    pull: 0.14, turn: 0.25        // H1's ease-in: how far toward the name it starts, and how turned
+  };
+
+  function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
+  function outCubic(t) { t = clamp(t, 0, 1); var u = 1 - t; return 1 - u * u * u; }
+
+  // distance from (x, y) to the long middle line of shard s (tail tip to head tip)
+  function axisDist(x, y, s) {
+    var a = K.toPage(s, [0, 0]), b = K.toPage(s, [100, 0]);
+    var vx = b[0] - a[0], vy = b[1] - a[1], wx = x - a[0], wy = y - a[1];
+    var t = clamp((wx * vx + wy * vy) / (vx * vx + vy * vy), 0, 1);
+    return Math.hypot(wx - vx * t, wy - vy * t);
+  }
+
+  // ---------- 1. Composition ----------
+  // box: the text in canvas px {l, r, t, b}. Returns the shards, far to near.
+  function compose(W, H, box, seed) {
+    var r = K.rng(seed), out = [];
+    function rnd(a, b) { return a + (b - a) * r(); }
+    function pick(list) { return list[Math.floor(r() * list.length)]; }
+    // bounded power law: many values near lo, few near hi
+    function power(lo, hi, a) { return lo * Math.pow(1 - r() * (1 - Math.pow(lo / hi, a)), -1 / a); }
+
+    var phone = W < 640, minSide = Math.min(W, H), A = W * H;
+    var pad = phone ? 20 : 44; // open space kept around the text
+    var R = { l: box.l - pad, r: box.r + pad, t: box.t - pad, b: box.b + pad };
+    var fx = (box.l + box.r) / 2, fy = (box.t + box.b) / 2; // the burst comes from the name
+
+    function inBox(x, y) { return x > R.l && x < R.r && y > R.t && y < R.b; }
+    // true if no part of the shard's outline touches the text box
+    function clear(s) {
+      var pts = K.SHAPES[s.shape].pts, n = pts.length, steps = Math.max(1, Math.ceil(s.len / 24));
+      for (var i = 0; i < n; i++) {
+        var a = K.toPage(s, pts[i]), b = K.toPage(s, pts[(i + 1) % n]);
+        for (var j = 0; j < steps; j++) {
+          var u = j / steps;
+          if (inBox(a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u)) return false;
+        }
+      }
+      return !inBox(s.x, s.y);
+    }
+    function radial(x, y) { return Math.atan2(y - fy, x - fx); }
+
+    // big shards: corners and edge middles, farthest from the name first
+    var bigN = W < 640 ? 3 : W < 1280 ? 4 : 5;
+    var bigBase = Math.min(H * 0.78, W * (phone ? 0.68 : 0.42));
+    var spots = [[0.05, 0.06], [0.95, 0.07], [0.94, 0.94], [0.06, 0.95], [0.5, 0.02], [1, 0.5], [0.52, 0.99], [0, 0.5]]
+      .map(function (p) {
+        var x = p[0] * W, y = p[1] * H;
+        return { x: x, y: y, score: Math.hypot((x - fx) / W, (y - fy) / H) + r() * 0.35 };
+      })
+      .sort(function (a, b) { return b.score - a.score; });
+    var bigs = [];
+    for (var i = 0; i < spots.length && bigs.length < bigN; i++) {
+      var sp = spots[i];
+      // keep big shards apart (measured as a share of the box, so wide screens still get all four corners)
+      if (bigs.some(function (b) { return Math.hypot((b.ax - sp.x) / W, (b.ay - sp.y) / H) < 0.32; })) continue;
+      var len = bigBase * (bigs.length === 0 ? 1 : rnd(0.62, 0.9));
+      // up to 40 tries: turn it a little, slide it out a little, shrink it a little, until it clears the text
+      for (var k = 0; k < 40; k++) {
+        var ang = radial(sp.x, sp.y) + rnd(-0.5, 0.5);
+        var push = len * rnd(0.05, 0.3);
+        var s = { shape: pick(BIG), x: sp.x + Math.cos(ang) * push, y: sp.y + Math.sin(ang) * push, len: len, ang: ang,
+                  flip: r() < 0.5, inlay: bigs.length === 1, far: false, big: true, z: rnd(0.9, 1), ax: sp.x, ay: sp.y };
+        var m = len * 0.2; // at least part of it must stay on screen
+        if (s.x > -m && s.x < W + m && s.y > -m && s.y < H + m && clear(s)) { bigs.push(s); out.push(s); break; }
+        len *= 0.97;
+      }
+    }
+
+    // how welcome a shard is at (x, y): more near the edges, corners and big shards, none on the text
+    function density(x, y) {
+      var dx = Math.max(R.l - x, 0, x - R.r), dy = Math.max(R.t - y, 0, y - R.b);
+      var away = Math.min(1, Math.hypot(dx, dy) / (minSide * 0.5));
+      var edge = clamp(1 - Math.min(x, W - x, y, H - y) / (minSide * 0.42), 0, 1);
+      var near = 0;
+      bigs.forEach(function (b) {
+        var d = axisDist(x, y, b), reach = b.len * 0.55;
+        if (d < reach) near = Math.max(near, 0.5 * (1 - d / reach));
+      });
+      return 0.03 + 0.42 * Math.sqrt(away) + 0.45 * edge * edge + near;
+    }
+    // true if s would sit too close to a shard already placed
+    function crowded(s) {
+      for (var i = 0; i < out.length; i++) {
+        var o = out[i];
+        if (o.big) { if (axisDist(s.x, s.y, o) < o.len * 0.11 + s.len * 0.35) return true; continue; }
+        var need = (s.len + o.len) * (o.far === s.far ? 0.36 : 0.18); // far and near can overlap a little
+        if (Math.hypot(s.x - o.x, s.y - o.y) < need) return true;
+      }
+      return false;
+    }
+    function scatter(count, lo, hi, a, zOf, inlayChance) {
+      for (var tries = 0, placed = 0; placed < count && tries < count * 60; tries++) {
+        var x = rnd(-0.03, 1.03) * W, y = rnd(-0.03, 1.03) * H;
+        if (r() > density(x, y)) continue;
+        var len = power(lo, hi, a), z = clamp(zOf((len - lo) / (hi - lo)), 0, 1);
+        // most point away from the name; one in five lies across the burst
+        var ang = radial(x, y) + (r() < 0.2 ? Math.PI / 2 : 0) + rnd(-0.5, 0.5);
+        var s = { shape: pick(ALL), x: x, y: y, len: len, ang: ang, flip: r() < 0.5,
+                  inlay: len >= 40 && r() < inlayChance, far: z < 0.3, big: false, z: z };
+        if (!clear(s) || crowded(s)) continue;
+        out.push(s); placed++;
+      }
+    }
+    var medMin = phone ? 30 : 44, medMax = Math.max(medMin * 1.8, bigBase * 0.5);
+    scatter(Math.round(clamp(A / 38000, 10, 36) * P.density), medMin, medMax, 1.6,
+            function (t) { return 0.45 + 0.5 * t + rnd(-0.08, 0.08); }, 0.1);
+    scatter(Math.round(clamp(A / 6000, 55, 180) * P.density), phone ? 8 : 10, medMin, 1.4,
+            function (t) { return 0.1 + 0.55 * t + rnd(-0.15, 0.15); }, 0);
+
+    // motion settings for each shard
+    var maxLen = 0;
+    out.forEach(function (s) { maxLen = Math.max(maxLen, s.len); });
+    out.forEach(function (s) {
+      var a = radial(s.x, s.y);
+      s.ux = Math.cos(a); s.uy = Math.sin(a);                    // outward from the name
+      s.mass = clamp(Math.pow(s.len / 40, 0.7), 0.6, 6);         // big shards are heavy
+      s.depth = 0.12 + Math.pow(s.z, 1.5);                       // how much parallax it gets
+      s.w = (Math.PI * 2 / rnd(P.period[0], P.period[1])) * (0.5 + 0.5 * s.z); // far ones drift slower
+      s.ph = rnd(0, Math.PI * 2);
+      s.sgn = r() < 0.5 ? -1 : 1;
+      s.size = s.len / maxLen;
+      s.alpha = s.far ? 0.5 + s.z : Math.min(1, 0.62 + s.z * 0.5); // far ones dimmer
+    });
+    out.sort(function (a, b) { return a.z - b.z; }); // draw far first
+    return { shards: out, box: R, fx: fx, fy: fy, clear: clear };
+  }
+
+  // ---------- 2. The live field ----------
+  function create(o) {
+    var canvas = o.canvas, stage = o.stage || canvas.parentNode, ctx = canvas.getContext("2d");
+    var reduced = o.isReduced || function () { return window.matchMedia("(prefers-reduced-motion: reduce)").matches; };
+    var seed = o.seed || 2026;
+    var W = 0, H = 0, dpr = 1, comp = { shards: [], box: { l: 0, r: 0, t: 0, b: 0 }, fx: 0, fy: 0, clear: null };
+    var text = { l: 0, r: 0, t: 0, b: 0 }; // the text itself, without the open space around it
+    var ptr = { x: 0, y: 0, nx: 0, ny: 0, vx: 0, vy: 0, t: 0, on: false, pulse: 0 };
+    var cam = { x: 0, y: 0, vx: 0, vy: 0 };
+    var clock = 0, introT = 0, introOn = false, introEnd = 0, started = false;
+    var visible = false, raf = 0, last = 0;
+    var M = { dx: 0, dy: 0, dr: 0, sx: 1, sy: 1 }; // reused motion object for SHARD_KIT.trace
+
+    function still() {
+      introOn = false;
+      cam.x = cam.y = cam.vx = cam.vy = 0;
+      comp.shards.forEach(function (s) { s.px = s.py = s.vx = s.vy = s.pr = s.vr = s.tilt = s.vt = 0; });
+    }
+
+    function layout() {
+      var c = canvas.getBoundingClientRect();
+      if (!c.width || !c.height) return;
+      var box = { l: Infinity, r: -Infinity, t: Infinity, b: -Infinity };
+      (o.avoid || []).forEach(function (el) {
+        var b = el.getBoundingClientRect();
+        if (!b.width) return;
+        box.l = Math.min(box.l, b.left - c.left); box.r = Math.max(box.r, b.right - c.left);
+        box.t = Math.min(box.t, b.top - c.top); box.b = Math.max(box.b, b.bottom - c.top);
+      });
+      if (box.l === Infinity) box = { l: c.width / 2, r: c.width / 2, t: c.height / 2, b: c.height / 2 };
+      W = c.width; H = c.height; text = box;
+      dpr = Math.min(2, window.devicePixelRatio || 1); // sharp on retina, capped so big screens stay cheap
+      canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
+      comp = compose(W, H, box, seed);
+      still();
+      render();
+    }
+
+    // true if shard s, pulled toward the name by f and turned by t, stays off the text
+    // (checked at the start of its ease-in and at two points on the way out)
+    function pullClear(s, f, t) {
+      for (var q = 1; q > 0.2; q -= 0.35) {
+        var probe = { shape: s.shape, len: s.len, flip: s.flip, ang: s.ang + t * q,
+                      x: s.x + (comp.fx - s.x) * f * q, y: s.y + (comp.fy - s.y) * f * q };
+        if (!comp.clear(probe)) return false;
+      }
+      return true;
+    }
+
+    // H1's ease-in: far layer first, near layer last
+    function startIntro() {
+      introT = 0; introOn = true; introEnd = 0;
+      comp.shards.forEach(function (s) {
+        s.px = s.py = s.vx = s.vy = s.pr = s.vr = s.tilt = s.vt = 0;
+        s.wait = s.z * 0.5;
+        introEnd = Math.max(introEnd, s.wait + P.easeIn);
+        var f = P.pull * (0.35 + s.z), t = P.turn * s.sgn;
+        for (var k = 0; k < 6 && !pullClear(s, f, t); k++) { f *= 0.6; t *= 0.6; }
+        if (!pullClear(s, f, t)) f = t = 0;
+        s.pull = f; s.turn = t;
+      });
+    }
+
+    // one small time step of h seconds
+    function sim(h) {
+      clock += h;
+      if (introOn) { introT += h; if (introT > introEnd) introOn = false; }
+      ptr.pulse = Math.max(0, ptr.pulse - h);
+      var decay = Math.exp(-h * 7); ptr.vx *= decay; ptr.vy *= decay;
+
+      // the camera eases toward the pointer; near shards slide most (parallax)
+      var ck = P.cam * P.cam, cc = 2 * P.cam;
+      cam.vx += (ck * ((ptr.on ? ptr.nx : 0) - cam.x) - cc * cam.vx) * h; cam.x += cam.vx * h;
+      cam.vy += (ck * ((ptr.on ? ptr.ny : 0) - cam.y) - cc * cam.vy) * h; cam.y += cam.vy * h;
+
+      var k = P.spring, c = 2 * Math.sqrt(k) * P.zeta, kr = 10, cr = 2 * Math.sqrt(kr) * P.rotZeta;
+      var speed = Math.hypot(ptr.vx, ptr.vy);
+      var boost = (1 + P.speedPush * Math.min(2, speed / 900)) * (1 + 1.6 * ptr.pulse / 0.35);
+      var active = ptr.on || ptr.pulse > 0;
+      var reach = P.radius * (W < 640 ? 0.75 : 1);
+      var B = comp.box;
+      // the glint wave: a soft band moving left to right
+      var wave = -1;
+      if (P.sweep && !introOn) { var wp = (clock % P.sweep) / 2.4; if (wp < 1) wave = -0.15 + wp * 1.3; }
+
+      var list = comp.shards;
+      for (var i = 0; i < list.length; i++) {
+        var s = list[i];
+        if (introOn && introT < s.wait) continue;
+        var ph = clock * s.w + s.ph, amp = P.drift * (0.35 + 0.65 * s.z);
+        var sn = Math.sin(ph), cs = Math.cos(ph * 0.71 + 1.3);
+        var gx = s.ux * amp * sn - s.uy * amp * 0.45 * cs - cam.x * P.parallax * s.depth;
+        var gy = s.uy * amp * sn + s.ux * amp * 0.45 * cs - cam.y * P.parallax * 0.7 * s.depth;
+        var ax = k * (gx - s.px) - c * s.vx, ay = k * (gy - s.py) - c * s.vy;
+        var ar = kr * (P.spin * (0.4 + 0.6 * s.z) * Math.sin(ph * 0.8 + s.ph) - s.pr) - cr * s.vr;
+        var tf = 0, X = s.x + s.px, Y = s.y + s.py;
+
+        if (active) {
+          var dx = X - ptr.x, dy = Y - ptr.y, d = Math.hypot(dx, dy) || 1, Rr = reach + s.len * 0.22;
+          if (d < Rr) {
+            var q = 1 - d / Rr, f = P.push * q * q * boost * (0.35 + 0.65 * s.z) / s.mass;
+            var nx = dx / d, ny = dy / d;
+            ax += nx * f; ay += ny * f;
+            ax += ptr.vx * q * P.fling / s.mass; ay += ptr.vy * q * P.fling / s.mass;
+            var cross = Math.cos(s.ang + s.pr) * ny - Math.sin(s.ang + s.pr) * nx; // push across the shard turns it
+            ar += cross * f * P.torque;
+            tf = (cross >= 0 ? 1 : -1) * f * P.tiltGain;
+          }
+        }
+        // loose shards that get pushed onto the text slide back off it
+        if (!s.big && X > B.l && X < B.r && Y > B.t && Y < B.b) {
+          var el = X - B.l, er = B.r - X, et = Y - B.t, eb = B.b - Y, m = Math.min(el, er, et, eb), w = P.wall * Math.min(1, m / 30);
+          if (m === el) ax -= w; else if (m === er) ax += w; else if (m === et) ay -= w; else ay += w;
+        }
+        s.vx += ax * h; s.vy += ay * h; s.px += s.vx * h; s.py += s.vy * h;
+        s.vr += ar * h; s.pr += s.vr * h;
+
+        // tilt: pushed shards turn edge on; the glint wave tips the near ones as it passes
+        var gt = 0;
+        if (wave > -1 && s.z > 0.4) {
+          var wd = Math.abs((s.x / W) * 0.75 + (s.y / H) * 0.25 - wave);
+          if (wd < 0.08) gt = 0.85 * (1 - wd / 0.08) * s.sgn;
+        }
+        s.vt += (70 * (gt - s.tilt) - 2 * Math.sqrt(70) * 0.2 * s.vt + tf) * h;
+        s.tilt = clamp(s.tilt + s.vt * h, -1.35, 1.35);
+      }
+    }
+
+    function render() {
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, W, H);
+      // paint everywhere except the text box, so even a shard flung hard at the text
+      // can never be drawn on it (the whole canvas minus the box, using the even-odd rule)
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(0, 0, W, H);
+      ctx.rect(text.l, text.t, text.r - text.l, text.b - text.t);
+      ctx.clip("evenodd");
+      var list = comp.shards;
+      for (var i = 0; i < list.length; i++) {
+        var s = list[i], a = s.alpha, mdx = 0, mdy = 0, mdr = 0;
+        if (introOn) { // fade in while easing out from the pulled-in spot: a slow push in
+          var t = (introT - s.wait) / P.easeIn;
+          if (t <= 0) continue;
+          var e = outCubic(t), q = 1 - e;
+          a *= e;
+          mdx = (comp.fx - s.x) * s.pull * q; mdy = (comp.fy - s.y) * s.pull * q; mdr = s.turn * q;
+        }
+        M.dx = s.px + mdx; M.dy = s.py + mdy; M.dr = s.pr + mdr;
+        var tl = s.tilt || 0, side = Math.abs(Math.sin(tl));
+        M.sy = Math.max(0.22, Math.abs(Math.cos(tl))); // tilting edge on makes it narrower
+        ctx.globalAlpha = a;
+        if (side > 0.02 && !s.far) { // the violet edge shows more as it tilts
+          var off = K.edgeOffset(s.len) * (1 + 1.3 * side);
+          K.trace(ctx, s, K.SHAPES[s.shape].pts, off, off, M);
+          ctx.fillStyle = K.COLORS.edge; ctx.fill();
+        }
+        K.draw(ctx, s, M);
+        var glint = clamp((side - 0.28) / 0.55, 0, 1);
+        if (glint > 0.01 && !s.far) { // flat glass catches the light all at once
+          K.trace(ctx, s, K.SHAPES[s.shape].pts, 0, 0, M);
+          ctx.globalAlpha = a * glint * 0.9; ctx.fillStyle = K.COLORS.speck; ctx.fill();
+        }
+      }
+      ctx.restore(); // drop the clip
+      ctx.globalAlpha = 1;
+      M.sy = 1;
+    }
+
+    function frame(now) {
+      raf = requestAnimationFrame(frame);
+      var dt = last ? Math.min(0.05, (now - last) / 1000) : 1 / 60; // a long pause never makes a jump
+      last = now;
+      var n = Math.ceil(dt * 120 - 1e-6), h = dt / n;
+      for (var i = 0; i < n; i++) sim(h);
+      render();
+    }
+    function run() {
+      cancelAnimationFrame(raf); last = 0;
+      if (reduced()) { still(); render(); return; } // one still frame
+      if (visible && !document.hidden) raf = requestAnimationFrame(frame);
+    }
+
+    // pointer, pen and touch
+    function setPtr(e) {
+      var c = canvas.getBoundingClientRect(), x = e.clientX - c.left, y = e.clientY - c.top, now = performance.now();
+      if (ptr.on && ptr.t) {
+        var dt = Math.max(8, now - ptr.t);
+        ptr.vx = ptr.vx * 0.5 + (x - ptr.x) / dt * 500; ptr.vy = ptr.vy * 0.5 + (y - ptr.y) / dt * 500;
+      }
+      ptr.x = x; ptr.y = y; ptr.t = now; ptr.on = true;
+      ptr.nx = clamp(x / W * 2 - 1, -1, 1); ptr.ny = clamp(y / H * 2 - 1, -1, 1);
+    }
+    function offPtr() { ptr.on = false; ptr.t = 0; }
+    stage.addEventListener("pointermove", setPtr);
+    stage.addEventListener("pointerdown", function (e) { setPtr(e); ptr.pulse = 0.35; }); // a tap gives a quick push
+    stage.addEventListener("pointerup", function (e) { if (e.pointerType !== "mouse") offPtr(); });
+    stage.addEventListener("pointerleave", offPtr);
+    stage.addEventListener("pointercancel", offPtr);
+
+    // new layout when the hero or the text changes size (fonts loading, rotating a phone)
+    var queued = false;
+    var watch = new ResizeObserver(function () {
+      if (queued) return;
+      queued = true;
+      requestAnimationFrame(function () { queued = false; layout(); });
+    });
+    watch.observe(canvas);
+    (o.avoid || []).forEach(function (el) { watch.observe(el); });
+
+    // run only while the hero is on screen and the tab is open
+    new IntersectionObserver(function (entries) {
+      visible = entries[0].isIntersecting;
+      if (visible && !started) { started = true; if (!reduced()) startIntro(); }
+      run();
+    }).observe(stage);
+    document.addEventListener("visibilitychange", run);
+
+    layout();
+    return {
+      replay: function () { if (!reduced()) startIntro(); run(); },
+      refresh: function () { if (!reduced() && started) startIntro(); run(); }
+    };
+  }
+
+  return { create: create, PRESET: P };
+})();
+/* ======================= end of HERO FIELD ======================= */
+
+
 (function () {
   "use strict";
 
@@ -257,195 +675,14 @@ var SHARD_KIT = (function () {
 
 
   // ---------- G. Shard field behind the hero ----------
-  // Shards fly in and assemble, drift a little around their home spots,
-  // and get pushed away from the pointer (or a finger). The loop stops when the hero is off screen.
-  var hero = document.getElementById("top");
-  var canvas = document.getElementById("shards");
-  var ctx = canvas.getContext("2d");
-  var heroText = hero.querySelector(".hero-text");
-  var W = 0, H = 0, shards = [];
-  var pointer = { x: 0, y: 0, on: false };
-  var heroVisible = false, fieldRaf = 0, assembled = false;
-  // mostly pink, then violets, and one in seven green
-  var COLORS = ["#FF2E63", "#FF2E63", "#FF2E63", "#8B5CF6", "#7C4DFF", "#A78BFA", "#39FF88"];
-
-  // Reaction settings. The demo used PUSH 2.2, PULL 0.02, DAMP 0.86;
-  // a stronger push and less friction make the shards react right away.
-  var RADIUS = 150; // how close the pointer has to be to push a shard (px)
-  var PUSH = 5.5;   // push strength
-  var PULL = 0.03;  // spring pulling each shard back home
-  var DAMP = 0.8;   // friction: speed is multiplied by this every frame
-
-  // Spacing: the hero is cut into square cells this big and each cell gets at most one shard.
-  // Bigger cells on wide screens; phones get small cells but smaller shards too (see makeShards).
-  function cellSize(w) {
-    if (w < 700) return 78;
-    if (w < 1600) return 118;
-    return 135;
-  }
-
-  // The boxes the shards must stay out of: the name, the role line, the boot lines and each button.
-  // Measured one by one (not the whole text block) so the empty space beside short lines still gets shards.
-  function textBoxes() {
-    var c = canvas.getBoundingClientRect();
-    var parts = [document.getElementById("decrypt"), document.getElementById("role"),
-                 document.getElementById("boot")].concat(Array.prototype.slice.call(hero.querySelectorAll(".btn-row a")));
-    return parts.map(function (el) {
-      var r = el.getBoundingClientRect();
-      return { left: r.left - c.left, right: r.right - c.left, top: r.top - c.top, bottom: r.bottom - c.top };
-    });
-  }
-
-  // true if a shard of radius rad at (x, y) would touch any text box (plus some breathing room)
-  function hitsText(x, y, rad, boxes) {
-    var pad = (W < 700 ? 14 : 32) + rad;
-    return boxes.some(function (b) {
-      return x > b.left - pad && x < b.right + pad && y > b.top - pad && y < b.bottom + pad;
-    });
-  }
-
-  // Jittered grid: one shard per cell, at a random spot inside the middle 70% of the cell.
-  // That spreads them evenly across the whole hero (no clumps, no big holes) but never in neat rows.
-  function makeShards() {
-    var phone = W < 700;
-    var cell = cellSize(W);
-    var cols = Math.max(1, Math.round(W / cell)), rows = Math.max(1, Math.round(H / cell));
-    var cw = W / cols, ch = H / rows;
-    var boxes = textBoxes();
-    shards = [];
-    for (var row = 0; row < rows; row++) {
-      for (var col = 0; col < cols; col++) {
-        // size: most shards small, a few big (squaring the random number favors small ones)
-        var size = 0.55 + Math.pow(Math.random(), 2) * 1.3;
-        if (phone) size *= 0.75;
-        var len = 26 * size, wid = len * rand(0.22, 0.34);
-        var x = (col + rand(0.15, 0.85)) * cw;
-        var y = (row + rand(0.15, 0.85)) * ch;
-        if (hitsText(x, y, len / 2, boxes)) continue; // this cell's spot is on the text: leave it empty
-        // a jagged, stretched 4 or 5 point shard
-        var pts = [[-len / 2, rand(-2, 2)], [-len * rand(0, .2), -wid], [len / 2, rand(-wid / 3, wid / 3)], [len * rand(0, .25), wid]];
-        if (Math.random() < 0.5) pts.splice(3, 0, [len * .3, wid * .2]);
-        shards.push({
-          pts: pts, color: COLORS[Math.floor(Math.random() * COLORS.length)],
-          hx: x / W, hy: y / H, hr: rand(-1.2, 1.2), // home spot as a fraction of the hero
-          x: 0, y: 0, r: 0, vx: 0, vy: 0, vr: 0,
-          phase: rand(0, Math.PI * 2), speed: rand(0.0006, 0.0013)
-        });
-      }
-    }
-  }
-
-  // start every shard far outside, so the springs pull them in (the assemble)
-  function scatter() {
-    shards.forEach(function (s) {
-      var a = rand(0, Math.PI * 2), d = rand(0.6, 1.1) * Math.max(W, H);
-      s.x = W / 2 + Math.cos(a) * d; s.y = H / 2 + Math.sin(a) * d;
-      s.r = rand(-6, 6); s.vx = s.vy = s.vr = 0;
-    });
-  }
-
-  function placeHome() {
-    shards.forEach(function (s) { s.x = s.hx * W; s.y = s.hy * H; s.r = s.hr; s.vx = s.vy = s.vr = 0; });
-  }
-
-  // Runs at start, when the hero changes size, and when the text changes size (e.g. fonts load).
-  // The text may have moved, so the shards get new homes.
-  var lastLayout = "";
-  function resize() {
-    var rect = canvas.getBoundingClientRect();
-    // skip if nothing moved (the size watcher also calls this once when it starts)
-    var layout = [rect.width, rect.height].concat(textBoxes().map(function (b) { return b.right + "," + b.bottom; })).join("|");
-    if (layout === lastLayout) return;
-    lastLayout = layout;
-
-    var dpr = window.devicePixelRatio || 1;
-    W = rect.width; H = rect.height;
-    canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); // draw in CSS pixels
-
-    var old = shards;
-    makeShards();
-    if (reduced()) placeHome();       // still picture: straight home
-    else if (!assembled) scatter();   // not seen yet: wait outside for the fly-in
-    else {
-      // already on screen: each new shard starts where an old one was and glides to its new home
-      scatter(); // extra shards (if there are more than before) fly in from outside
-      shards.forEach(function (s, i) {
-        var o = old[i];
-        if (o) { s.x = o.x; s.y = o.y; s.r = o.r; s.vx = o.vx; s.vy = o.vy; s.vr = o.vr; }
-      });
-    }
-    draw(); // resizing a canvas clears it, so redraw right away
-  }
-
-  function poly(pts, ox, oy) {
-    ctx.beginPath();
-    ctx.moveTo(pts[0][0] + ox, pts[0][1] + oy);
-    for (var i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0] + ox, pts[i][1] + oy);
-    ctx.closePath();
-  }
-
-  function draw() {
-    ctx.clearRect(0, 0, W, H);
-    shards.forEach(function (s) {
-      ctx.save();
-      ctx.translate(s.x, s.y); ctx.rotate(s.r);
-      // violet offset copy behind pink and green shards, like an edge glow
-      if (s.color === "#FF2E63" || s.color === "#39FF88") { poly(s.pts, 2.5, 2.5); ctx.fillStyle = "#7C4DFF"; ctx.fill(); }
-      poly(s.pts, 0, 0); ctx.fillStyle = s.color; ctx.fill();
-      ctx.restore();
-    });
-  }
-
-  function step(now) {
-    shards.forEach(function (s) {
-      // home spot, wobbling a few pixels so the field feels alive
-      var tx = s.hx * W + Math.sin(now * s.speed + s.phase) * 5;
-      var ty = s.hy * H + Math.cos(now * s.speed * 1.3 + s.phase) * 5;
-      var ax = (tx - s.x) * PULL, ay = (ty - s.y) * PULL, ar = (s.hr - s.r) * PULL;
-      if (pointer.on) {
-        var dx = s.x - pointer.x, dy = s.y - pointer.y, d = Math.sqrt(dx * dx + dy * dy) || 1;
-        if (d < RADIUS) {
-          var f = (1 - d / RADIUS) * PUSH; // closer means a harder push
-          ax += dx / d * f; ay += dy / d * f; ar += f * 0.02;
-        }
-      }
-      s.vx = (s.vx + ax) * DAMP; s.vy = (s.vy + ay) * DAMP; s.vr = (s.vr + ar) * DAMP;
-      s.x += s.vx; s.y += s.vy; s.r += s.vr;
-    });
-    draw();
-    fieldRaf = requestAnimationFrame(step);
-  }
-
-  function startField() {
-    cancelAnimationFrame(fieldRaf);
-    if (reduced()) { placeHome(); draw(); return; } // drawn once, ignores the pointer
-    if (heroVisible && !document.hidden) fieldRaf = requestAnimationFrame(step);
-  }
-
-  function setPointer(e) {
-    var r = canvas.getBoundingClientRect();
-    pointer.x = e.clientX - r.left; pointer.y = e.clientY - r.top; pointer.on = true;
-  }
-  function clearPointer() { pointer.on = false; }
-  hero.addEventListener("pointermove", setPointer);
-  hero.addEventListener("pointerdown", setPointer); // a tap pushes shards right away on phones
-  hero.addEventListener("pointerleave", clearPointer);
-  hero.addEventListener("pointercancel", clearPointer);
-
-  resize();
-  var sizeWatch = new ResizeObserver(resize);
-  sizeWatch.observe(canvas);
-  sizeWatch.observe(heroText); // e.g. the fonts finish loading and the name gets wider
-  // run the loop only while the hero is on screen
-  new IntersectionObserver(function (entries) {
-    heroVisible = entries[0].isIntersecting;
-    if (heroVisible && !assembled) { assembled = true; if (!reduced()) scatter(); }
-    if (heroVisible) startField(); else cancelAnimationFrame(fieldRaf);
-  }).observe(hero);
-  // and only while the tab is open
-  document.addEventListener("visibilitychange", function () {
-    if (document.hidden) cancelAnimationFrame(fieldRaf); else startField();
+  // Drawn by the HERO FIELD block above. The shards keep off every part of the hero text
+  // (name, role line, boot lines, buttons), pause when the hero is off screen, and show
+  // one still frame under reduced motion.
+  var heroField = HERO_FIELD.create({
+    canvas: document.getElementById("shards"),
+    stage: document.getElementById("top"),
+    avoid: Array.prototype.slice.call(document.querySelector("#top .hero-text").children),
+    isReduced: reduced
   });
 
 
@@ -714,6 +951,6 @@ var SHARD_KIT = (function () {
       revealFinishers.forEach(function (fn) { fn(); });
       glitchFinishers.forEach(function (fn) { fn(); });
     }
-    startField();
+    heroField.refresh(); // still frame, or the moving field again
   });
 })();

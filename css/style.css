@@ -208,6 +208,19 @@ a { color: var(--lviolet); }
 #about-text { margin-top: 12px; border-left: 2px solid var(--violet); padding-left: 14px; max-width: 65ch; }
 #about-text p + p { margin-top: 14px; } /* clear gap between the 5 paragraphs */
 
+/* Decorative shard burst beside the chat card. Hidden until there's room for two columns. */
+.about-art { display: none; }
+.burst { display: block; width: 100%; max-width: 460px; height: auto; margin: 0 auto; }
+@media (min-width: 1000px) {
+  .about-grid {
+    display: grid; gap: 56px; align-items: start;
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); /* card left, art right */
+  }
+  .about-grid .chat-wrap { max-width: none; }
+  /* the art stays in view while you read the long card */
+  .about-art { display: block; position: sticky; top: calc(var(--nav-h) + 32px); }
+}
+
 /* ---------- Skills ---------- */
 .skills-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px; align-items: start; }
 .skill-group { filter: drop-shadow(6px 6px 0 var(--dviolet)); }
@@ -255,9 +268,14 @@ a { color: var(--lviolet); }
 .card .shot { grid-area: shot; }
 /* tall phone screenshot: give it only the width it needs */
 .card.tall { grid-template-columns: minmax(0, 1fr) auto; }
-/* card without a screenshot: text only, kept to a readable line length */
-.card.no-shot { grid-template-columns: minmax(0, 1fr); grid-template-areas: "text"; }
-.card.no-shot .card-text { max-width: 70ch; }
+/* card without a screenshot yet: a small decorative shard panel sits on the screenshot side */
+.shot-art {
+  grid-area: shot; align-self: stretch;
+  display: flex; align-items: center; justify-content: center;
+  min-height: 240px; padding: 20px;
+  background: var(--bg); border: 1px solid var(--line);
+}
+.shot-art svg { display: block; width: 100%; max-width: 420px; height: auto; }
 
 /* small mono labels: the one above each title and "Project stack" above the chips */
 .kicker, .stack-label { font: 500 .78rem var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--lviolet); }
@@ -347,6 +365,9 @@ a { color: var(--lviolet); }
     gap: 22px;
   }
   .tall .shot img { max-height: 420px; }
+  /* no screenshot yet: hide the shard panel and keep only the text */
+  .shot-art { display: none; }
+  .card.no-shot { grid-template-areas: "text"; }
   .chat { grid-template-columns: 1fr; }
   .section { padding: 40px 0 64px; }
 }

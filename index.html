@@ -222,38 +222,75 @@
       </div>
 
       <div class="reveal-in">
-        <!-- Each skill (dt) is followed by where I used it (dd) -->
-        <div class="skills-grid">
-          <div class="skill-group">
-            <div class="panel">
-              <h3>Built with</h3>
+        <!-- Skills "loadout": one row per skill. The skill (dt) is on the left; where I used it (dd)
+             is on the right as chips. Project names link to their cards in Projects. -->
+        <!-- the wrapper carries the violet shadow, since the panel's clip-path would cut one off -->
+        <div class="loadout-wrap">
+          <div class="loadout">
+            <div class="load-group">
+              <h3 class="tag">Built with</h3>
               <dl>
-                <dt>TypeScript, React, Next.js, Supabase</dt>
-                <dd>Littafin Fasaha; fixes to Typing Monkeys with Claude Code</dd>
-                <dt>Python for data</dt>
-                <dd>My extract script for the Typing Monkeys map data</dd>
+                <div class="load-row">
+                  <dt>TypeScript, React, Next.js, Supabase</dt>
+                  <dd>
+                    <ul class="used">
+                      <li><a href="#littafin-fasaha">Littafin Fasaha</a></li>
+                      <li>fixes to <a href="#typing-monkeys">Typing Monkeys</a> with Claude Code</li>
+                    </ul>
+                  </dd>
+                </div>
+                <div class="load-row">
+                  <dt>Python for data</dt>
+                  <dd>
+                    <ul class="used">
+                      <li>My extract script for the <a href="#typing-monkeys">Typing Monkeys</a> map data</li>
+                    </ul>
+                  </dd>
+                </div>
               </dl>
             </div>
-          </div>
-          <div class="skill-group">
-            <div class="panel">
-              <h3>Workflow</h3>
+            <div class="load-group">
+              <h3 class="tag">Workflow</h3>
               <dl>
-                <dt>Git and GitHub pull requests</dt>
-                <dd>Merged PRs #3 and #4 and shipped PR #6 (Typing Monkeys); my PRs #96 and #99 (Littafin Fasaha)</dd>
-                <dt>Testing and bug reports</dt>
-                <dd>A 7-item bug list for Typing Monkeys; tested Study Desk with the pen</dd>
-                <dt>Working with Claude Code</dt>
-                <dd>Typing Monkeys, Project Lago and Study Desk</dd>
+                <div class="load-row">
+                  <dt>Git and GitHub pull requests</dt>
+                  <dd>
+                    <ul class="used">
+                      <li>Merged PRs #3 and #4 and shipped PR #6 (<a href="#typing-monkeys">Typing Monkeys</a>)</li>
+                      <li>my PRs #96 and #99 (<a href="#littafin-fasaha">Littafin Fasaha</a>)</li>
+                    </ul>
+                  </dd>
+                </div>
+                <div class="load-row">
+                  <dt>Testing and bug reports</dt>
+                  <dd>
+                    <ul class="used">
+                      <li>A 7-item bug list for <a href="#typing-monkeys">Typing Monkeys</a></li>
+                      <li>tested <a href="#study-desk">Study Desk</a> with the pen</li>
+                    </ul>
+                  </dd>
+                </div>
+                <div class="load-row">
+                  <dt>Working with Claude Code</dt>
+                  <dd>
+                    <ul class="used">
+                      <li><a href="#typing-monkeys">Typing Monkeys</a>, <a href="#project-lago">Project Lago</a> and <a href="#study-desk">Study Desk</a></li>
+                    </ul>
+                  </dd>
+                </div>
               </dl>
             </div>
-          </div>
-          <div class="skill-group">
-            <div class="panel">
-              <h3>Design</h3>
+            <div class="load-group">
+              <h3 class="tag">Design</h3>
               <dl>
-                <dt>UI research, wireframes and click-through prototypes</dt>
-                <dd>Typing Monkeys</dd>
+                <div class="load-row">
+                  <dt>UI research, wireframes and click-through prototypes</dt>
+                  <dd>
+                    <ul class="used">
+                      <li><a href="#typing-monkeys">Typing Monkeys</a></li>
+                    </ul>
+                  </dd>
+                </div>
               </dl>
             </div>
           </div>
@@ -292,7 +329,7 @@
         <div class="projects">
 
           <!-- Project card. C: the three .ghost spans are the echo copies behind the card. -->
-          <article class="echo" aria-labelledby="p-littafin">
+          <article class="echo" id="littafin-fasaha" aria-labelledby="p-littafin">
             <span class="ghost g3" aria-hidden="true"></span>
             <span class="ghost g2" aria-hidden="true"></span>
             <span class="ghost g1" aria-hidden="true"></span>
@@ -371,7 +408,7 @@
             </div>
           </article>
 
-          <article class="echo" aria-labelledby="p-lago">
+          <article class="echo" id="project-lago" aria-labelledby="p-lago">
             <span class="ghost g3" aria-hidden="true"></span>
             <span class="ghost g2" aria-hidden="true"></span>
             <span class="ghost g1" aria-hidden="true"></span>
@@ -405,7 +442,7 @@
             </div>
           </article>
 
-          <article class="echo" aria-labelledby="p-monkeys">
+          <article class="echo" id="typing-monkeys" aria-labelledby="p-monkeys">
             <span class="ghost g3" aria-hidden="true"></span>
             <span class="ghost g2" aria-hidden="true"></span>
             <span class="ghost g1" aria-hidden="true"></span>
@@ -439,7 +476,7 @@
             </div>
           </article>
 
-          <article class="echo" aria-labelledby="p-desk">
+          <article class="echo" id="study-desk" aria-labelledby="p-desk">
             <span class="ghost g3" aria-hidden="true"></span>
             <span class="ghost g2" aria-hidden="true"></span>
             <span class="ghost g1" aria-hidden="true"></span>

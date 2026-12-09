@@ -232,15 +232,41 @@ a { color: var(--lviolet); }
   .about-art { display: block; position: sticky; top: calc(var(--nav-h) + 32px); }
 }
 
-/* ---------- Skills ---------- */
-.skills-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px; align-items: start; }
-.skill-group { filter: drop-shadow(6px 6px 0 var(--dviolet)); }
-.panel { background: var(--surface); padding: 24px; clip-path: var(--chamfer); }
-.panel h3 { font-size: 1.3rem; font-weight: 600; color: var(--pink); margin-bottom: 14px; }
-.panel dl { margin: 0; }
-.panel dt { font-weight: 600; }
-.panel dd { margin: 2px 0 14px; color: var(--muted); font-size: .93rem; }
-.panel dd:last-child { margin-bottom: 0; }
+/* ---------- Skills "loadout" ---------- */
+/* One chamfered panel. Each group starts with a green tag; each row is skill | where I used it. */
+.loadout-wrap { filter: drop-shadow(6px 6px 0 var(--dviolet)); }
+.loadout {
+  display: grid; gap: 36px;
+  background: var(--surface); clip-path: var(--chamfer);
+  padding: 28px 32px;
+}
+.loadout h3.tag { font-size: .8rem; padding: 3px 10px; }
+.loadout dl { margin: 10px 0 0; }
+.load-row {
+  display: grid; align-items: center; gap: 10px 32px;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); /* skill left, chips right */
+  padding: 14px 0;
+  border-bottom: 1px solid var(--line);
+}
+.load-row:last-child { border-bottom: 0; padding-bottom: 0; }
+.load-row dt { font-weight: 600; }
+.load-row dd { margin: 0; }
+/* where-used chips: small violet boxes in mono */
+.used { display: flex; flex-wrap: wrap; gap: 12px; list-style: none; margin: 0; padding: 0; }
+.used li {
+  /* about 32px tall (line + padding + border); with the 12px gap, link tap areas don't overlap */
+  font: 400 .8rem/1.4 var(--mono); color: var(--lviolet);
+  background: rgba(139, 92, 246, .1); border: 1px solid var(--violet);
+  padding: 6px 10px;
+}
+/* project names link to their cards */
+.used a { position: relative; color: var(--text); text-underline-offset: 3px; }
+.used a:hover { color: var(--pink); }
+/* invisible box that makes each link at least 44px tall to tap, without changing how it looks */
+.used a::after {
+  content: ""; position: absolute; left: 0; right: 0;
+  top: 50%; height: 44px; transform: translateY(-50%);
+}
 
 /* ---------- Projects ---------- */
 .projects { display: grid; gap: 56px; }
@@ -365,7 +391,8 @@ a { color: var(--lviolet); }
 }
 
 @media (max-width: 860px) {
-  .skills-grid { grid-template-columns: minmax(0, 1fr); }
+  /* loadout rows stack: the skill, then its chips underneath */
+  .load-row { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 760px) {
   /* one column, screenshot above the text */
@@ -380,6 +407,7 @@ a { color: var(--lviolet); }
   .shot-art { display: none; }
   .card.no-shot { grid-template-areas: "text"; }
   .chat { grid-template-columns: 1fr; }
+  .loadout { padding: 22px; }
   .section { padding: 40px 0 64px; }
 }
 @media (max-width: 420px) {

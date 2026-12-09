@@ -520,7 +520,7 @@ a { color: var(--lviolet); }
 .card .shot { grid-area: shot; }
 /* tall phone screenshot: give it only the width it needs */
 .card.tall { grid-template-columns: minmax(0, 1fr) auto; }
-/* card without a screenshot yet: a small decorative shard panel sits on the screenshot side */
+/* card without a screenshot: a small decorative shard panel sits on the screenshot side */
 .shot-art {
   grid-area: shot; align-self: stretch;
   display: flex; align-items: center; justify-content: center;
@@ -713,7 +713,7 @@ a { color: var(--lviolet); }
     gap: 22px;
   }
   .tall .shot img { max-height: 420px; height: 420px; }
-  /* no screenshot yet: hide the shard panel and keep only the text */
+  /* card without a screenshot: hide the shard panel and keep only the text */
   .shot-art { display: none; }
   .card.no-shot { grid-template-areas: "text"; }
   .lo-panel { padding: 22px; }

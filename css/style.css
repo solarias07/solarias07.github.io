@@ -160,6 +160,28 @@ a { color: var(--lviolet); }
 }
 /* G: the shard canvas fills the hero, behind the text */
 .shards { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+/* The field fades out over only its bottom 64px, so the shards melt into the page instead of
+   being cut off in a flat line. The stops follow a smooth S-curve (smootherstep), so the fade
+   starts and ends so gently that there is no visible line where it begins.
+   Black in a mask means "show", transparent means "hide". */
+.hero .shards {
+  --fade: linear-gradient(to bottom,
+    rgba(0, 0, 0, 1) calc(100% - 64px),
+    rgba(0, 0, 0, .995) calc(100% - 59px),
+    rgba(0, 0, 0, .965) calc(100% - 53px),
+    rgba(0, 0, 0, .896) calc(100% - 48px),
+    rgba(0, 0, 0, .79) calc(100% - 43px),
+    rgba(0, 0, 0, .653) calc(100% - 37px),
+    rgba(0, 0, 0, .5) calc(100% - 32px),
+    rgba(0, 0, 0, .347) calc(100% - 27px),
+    rgba(0, 0, 0, .21) calc(100% - 21px),
+    rgba(0, 0, 0, .104) calc(100% - 16px),
+    rgba(0, 0, 0, .035) calc(100% - 11px),
+    rgba(0, 0, 0, .005) calc(100% - 5px),
+    rgba(0, 0, 0, 0) 100%);
+  -webkit-mask-image: var(--fade); /* older Safari needs the prefixed name */
+  mask-image: var(--fade);
+}
 .hero .wrap { position: relative; z-index: 1; width: 100%; }
 .hero-text { max-width: 560px; }
 

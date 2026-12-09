@@ -416,10 +416,42 @@ a { color: var(--lviolet); }
 @keyframes jit2 { 0% { transform: translateX(18px); } 30% { transform: translateX(-10px); } 60% { transform: translateX(6px); } 100% { transform: translateX(12px); } }
 @keyframes jit3 { 0% { transform: translateX(-8px); } 30% { transform: translateX(14px); } 60% { transform: translateX(-12px); } 100% { transform: translateX(-6px); } }
 
-/* ---------- Contact ---------- */
-.btn-row.big .press { font-size: 1.2rem; }
-.btn-row.big .press .face { padding: 14px 28px; }
-.email-line { margin-top: 28px; font: 400 .95rem var(--mono); color: var(--muted); }
+/* ---------- Contact: K1, big chamfered tiles ---------- */
+/* Line icons drawn from the <symbol>s at the top of index.html */
+.ico { width: 24px; height: 24px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: square; stroke-linejoin: miter; }
+.tiles { display: grid; gap: 26px 28px; }
+/* The violet shadow is a drop-shadow on the link, because the clip-paths inside would cut off a box-shadow. */
+.tile {
+  display: block; text-decoration: none; color: var(--text);
+  filter: drop-shadow(6px 6px 0 var(--dviolet));
+  transition: transform .1s ease-out, filter .1s ease-out;
+}
+.tile:focus-visible { outline-offset: 5px; }
+/* two chamfered layers: the outer one (2px bigger) shows as the colored edge */
+.tile-edge { display: block; background: var(--violet); padding: 2px; clip-path: var(--chamfer); transition: background .12s; }
+.tile.primary .tile-edge { background: var(--pink); }
+.tile-in {
+  display: flex; align-items: center; gap: 20px; min-height: 96px; padding: 20px 26px;
+  background: var(--surface); clip-path: var(--chamfer);
+}
+.glyph { display: grid; place-items: center; width: 56px; height: 56px; flex: none; background: var(--bg); border: 1px solid var(--line); color: var(--pink); }
+.glyph .ico { width: 28px; height: 28px; }
+.tile.primary .glyph { background: var(--pink); border-color: var(--pink); color: var(--bg); }
+.tile-txt { min-width: 0; }
+.tile-label { display: block; font: 700 clamp(1.35rem, 3vw, 1.75rem)/1.15 var(--head); }
+.tile-addr { display: block; margin-top: 4px; font: 400 .92rem var(--mono); color: var(--lviolet); overflow-wrap: anywhere; }
+@media (hover: hover) {
+  .tile:hover { transform: translate(2px, 2px); filter: drop-shadow(4px 4px 0 var(--dviolet)); }
+  .tile:hover .tile-edge { background: var(--pink); }
+}
+.tile:active { transform: translate(6px, 6px); filter: drop-shadow(0 0 0 var(--dviolet)); }
+/* wider screens: Email across the full row, GitHub and LinkedIn side by side under it */
+@media (min-width: 720px) {
+  .tiles { grid-template-columns: 1fr 1fr; }
+  .tile.primary { grid-column: 1 / -1; }
+  .tile.primary .tile-in { min-height: 116px; }
+  .tile.primary .tile-label { font-size: 2.1rem; }
+}
 
 /* ---------- Phones and narrow screens ---------- */
 /* ---------- Big screens ---------- */
@@ -484,6 +516,12 @@ a { color: var(--lviolet); }
   .loadout { padding: 22px; }
   .section { padding: 40px 0 64px; }
 }
+@media (max-width: 640px) {
+  /* contact tiles: a bit tighter, smaller glyph box */
+  .tile-in { gap: 14px; padding: 16px 18px; }
+  .glyph { width: 44px; height: 44px; }
+  .glyph .ico { width: 24px; height: 24px; }
+}
 /* Keep the nav on one compact row. The full-size nav needs about 448px including the page
    padding, so it switches to compact below 460px (it used to switch at 420px and spilled over). */
 @media (max-width: 460px) {
@@ -499,6 +537,8 @@ a { color: var(--lviolet); }
   .kicker { font-size: .7rem; letter-spacing: .02em; }
   /* project cards end 6px early so the 7px violet shadow clears the screen edge */
   .echo { margin-right: 6px; }
+  /* same for the contact tiles and their 6px shadow */
+  .tiles { margin-right: 6px; }
 }
 
 /* ---------- Grain and scanlines over the whole page ---------- */

@@ -1093,6 +1093,11 @@ var TRANSITION_T1 = (function () {
   var bootTexts = bootRows.map(function (li) { return li.querySelector(".txt").textContent; });
   var bootToken = 0; // bumping this stops a typing run that's in progress
 
+  // The block is only as wide as its lines, so each line is set to the width of its full text
+  // (1ch = one letter in this monospace font). Without this the block would grow with every
+  // typed letter, and the shard field, which keeps off the block, would redo its layout each time.
+  bootRows.forEach(function (li, i) { li.querySelector(".txt").style.width = bootTexts[i].length + "ch"; });
+
   function bootShowAll() {
     bootToken++;
     boot.classList.remove("typing");

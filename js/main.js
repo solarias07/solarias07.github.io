@@ -1358,6 +1358,17 @@ var TRANSITION_T1 = (function () {
       }
     });
     if (moveFocus) slot.focus();
+    aimNotch();
+  }
+
+  // Phones only (see css/style.css): point the readout's notch at the middle of the open slot.
+  // On laptops the notch isn't drawn, so setting --tip there changes nothing.
+  var loCards = document.querySelector(".lo-cards");
+  function aimNotch() {
+    var on = document.querySelector('.slot[aria-selected="true"]');
+    if (!on || !loCards) return;
+    var r = on.getBoundingClientRect(), c = loCards.getBoundingClientRect();
+    loCards.style.setProperty("--tip", Math.round(r.left + r.width / 2 - c.left) + "px");
   }
 
   slots.forEach(function (slot, i) {
@@ -1382,6 +1393,10 @@ var TRANSITION_T1 = (function () {
       s.tabIndex = i === 0 ? 0 : -1;
       slotCard(s).hidden = i !== 0;
     });
+    // aim the notch now, again once the fonts have loaded, and whenever the window changes size
+    aimNotch();
+    document.fonts.ready.then(aimNotch);
+    window.addEventListener("resize", aimNotch);
   }
 
 

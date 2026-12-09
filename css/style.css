@@ -813,6 +813,37 @@ a { color: var(--lviolet); }
   .nav ul a { padding: 0 4px; }
   .nav ul a::after { left: 4px; right: 4px; }
 }
+/* Skills on phones (S1): the five slots become a 3 + 2 chip grid at the top, and the open readout
+   hangs right under them from a violet line, with a notch pointing at the chip you tapped.
+   Everything here needs .tabs (added by js/main.js), so with JS off every readout still shows. */
+@media (max-width: 640px) {
+  .lo-panel { padding: 22px 18px 24px; }
+  .lo-body.tabs { gap: 0; margin-top: 20px; }
+  /* the readout loses its own box, so its text uses the panel's full width */
+  .tabs .lo-card { background: none; border: 0; padding: 0; }
+  .lo-did { padding-left: 12px; }
+  /* every readout sits in the same grid cell; the closed ones are invisible (and hidden from
+     screen readers), so the panel is always as tall as the tallest readout and nothing jumps */
+  .tabs .lo-cards { display: grid; }
+  .tabs .lo-card { grid-area: 1 / 1; }
+  .tabs .lo-card[hidden] { display: block; visibility: hidden; }
+  /* a 6-column grid: Design, Build, Data take 2 columns each (row 1), Ship and Orchestrate 3 each (row 2) */
+  .tabs .lo-slots { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; }
+  .tabs .slot {
+    grid-column: span 2; grid-template-columns: minmax(0, 1fr); gap: 0; align-content: center;
+    min-height: 58px; padding: 7px 6px 7px 12px;
+  }
+  .tabs .slot:nth-child(n+4) { grid-column: span 3; }
+  /* the violet line the readout hangs from */
+  .tabs .lo-cards { position: relative; margin-top: 16px; padding-top: 20px; border-top: 2px solid var(--violet); }
+  /* the notch: a small triangle on the line; js/main.js sets --tip to the open chip's middle */
+  .tabs .lo-cards::before {
+    content: ""; position: absolute; top: -10px; left: calc(var(--tip, 48px) - 9px);
+    width: 18px; height: 8px; background: var(--violet);
+    clip-path: polygon(50% 0, 100% 100%, 0 100%);
+    transition: left .2s ease-out; /* slides to the new chip (instant under reduced motion) */
+  }
+}
 
 /* ---------- Grain and scanlines over the whole page ---------- */
 /* Decoration only: a still layer at 4% opacity on top of everything. pointer-events: none lets

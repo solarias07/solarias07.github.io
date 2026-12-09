@@ -186,7 +186,9 @@ var SHARD_KIT = (function () {
         power law (lots of small, few large). Spots are picked at random
         but kept more often near the edges and corners, near the big
         shards' tails, and never on the text. Each new shard must keep a
-        gap from the others, so nothing clumps.
+        gap from the others, so nothing clumps. Then a second round of
+        medium and small ones fills the band between the edges and the
+        text, so the field thins out gradually toward the name.
      3. Each shard gets a depth z from 0 (far) to 1 (near). Far ones are
         small, plain violet, dimmer and slower; near ones move most.
 
@@ -316,10 +318,19 @@ var HERO_FIELD = (function () {
       }
       return false;
     }
-    function scatter(count, lo, hi, a, zOf, inlayChance) {
+    // the band between the text and the screen edges: rises just outside the open space around
+    // the text and fades out toward the edges, so the field fills in toward the middle
+    function band(x, y) {
+      var dx = Math.max(R.l - x, 0, x - R.r), dy = Math.max(R.t - y, 0, y - R.b);
+      var away = Math.hypot(dx, dy) / (minSide * 0.5);            // 0 right at the open space
+      var edge = Math.min(x, W - x, y, H - y) / (minSide * 0.42); // 0 at the screen edge
+      return 0.8 * clamp(away / 0.12, 0, 1) * clamp(edge, 0, 1);
+    }
+    // welcome(x, y) says how likely a shard is to be kept at (x, y): density or band
+    function scatter(count, lo, hi, a, zOf, inlayChance, welcome) {
       for (var tries = 0, placed = 0; placed < count && tries < count * 60; tries++) {
         var x = rnd(-0.03, 1.03) * W, y = rnd(-0.03, 1.03) * H;
-        if (r() > density(x, y)) continue;
+        if (r() > welcome(x, y)) continue;
         var len = power(lo, hi, a), z = clamp(zOf((len - lo) / (hi - lo)), 0, 1);
         // most point away from the name; one in five lies across the burst
         var ang = radial(x, y) + (r() < 0.2 ? Math.PI / 2 : 0) + rnd(-0.5, 0.5);
@@ -330,10 +341,14 @@ var HERO_FIELD = (function () {
       }
     }
     var medMin = phone ? 30 : 44, medMax = Math.max(medMin * 1.8, bigBase * 0.5);
-    scatter(Math.round(clamp(A / 38000, 10, 36) * P.density), medMin, medMax, 1.6,
-            function (t) { return 0.45 + 0.5 * t + rnd(-0.08, 0.08); }, 0.1);
-    scatter(Math.round(clamp(A / 6000, 55, 180) * P.density), phone ? 8 : 10, medMin, 1.4,
-            function (t) { return 0.1 + 0.55 * t + rnd(-0.15, 0.15); }, 0);
+    function medZ(t) { return 0.45 + 0.5 * t + rnd(-0.08, 0.08); }
+    function smallZ(t) { return 0.1 + 0.55 * t + rnd(-0.15, 0.15); }
+    // medium, then small shards, mostly toward the edges and around the big ones
+    scatter(Math.round(clamp(A / 38000, 10, 36) * P.density), medMin, medMax, 1.6, medZ, 0.1, density);
+    scatter(Math.round(clamp(A / 6000, 55, 180) * P.density), phone ? 8 : 10, medMin, 1.4, smallZ, 0, density);
+    // then extra medium and small ones in the band between the edges and the text
+    scatter(Math.round(clamp(A / 120000, 4, 24) * P.density), medMin, medMax * 0.7, 1.6, medZ, 0.1, band);
+    scatter(Math.round(clamp(A / 24000, 18, 110) * P.density), phone ? 8 : 10, medMin, 1.4, smallZ, 0, band);
 
     // motion settings for each shard
     var maxLen = 0;
@@ -484,13 +499,6 @@ var HERO_FIELD = (function () {
     function render() {
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, W, H);
-      // paint everywhere except the text box, so even a shard flung hard at the text
-      // can never be drawn on it (the whole canvas minus the box, using the even-odd rule)
-      ctx.save();
-      ctx.beginPath();
-      ctx.rect(0, 0, W, H);
-      ctx.rect(text.l, text.t, text.r - text.l, text.b - text.t);
-      ctx.clip("evenodd");
       var list = comp.shards;
       for (var i = 0; i < list.length; i++) {
         var s = list[i], a = s.alpha, mdx = 0, mdy = 0, mdr = 0;
@@ -517,8 +525,11 @@ var HERO_FIELD = (function () {
           ctx.globalAlpha = a * glint * 0.9; ctx.fillStyle = K.COLORS.speck; ctx.fill();
         }
       }
-      ctx.restore(); // drop the clip
       ctx.globalAlpha = 1;
+      // then erase the text box, so even a shard flung hard at the text never shows on it.
+      // (Erasing once is much cheaper for the graphics card than clipping every shard to "the
+      // canvas minus the box", which is what this used to do.)
+      ctx.clearRect(text.l, text.t, text.r - text.l, text.b - text.t);
       M.sy = 1;
     }
 

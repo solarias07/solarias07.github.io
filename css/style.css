@@ -506,7 +506,7 @@ a { color: var(--lviolet); }
     content: ""; position: absolute; left: calc(-1 * var(--gut) - 1px); bottom: -1px;
     width: var(--gut); height: 2px; background: var(--dviolet);
   }
-  /* node level with the "QUICK SCAN" label */
+  /* node level with the "QUICK FACTS" label */
   .about-card-head { position: relative; }
   .about-card-head::before {
     content: ""; position: absolute; left: calc(-1 * (var(--gut) + 1px + var(--pad)) - 3px); top: 50%;

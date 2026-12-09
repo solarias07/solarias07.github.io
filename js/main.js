@@ -1,6 +1,169 @@
 // main.js: the moving parts of the page.
-// B decrypt name, E boot lines, G shard field, H section reveal, heading glitch-in, HUD nav readout, console message.
+// First the shard blocks: the SHARD KIT that every shard on the page is drawn with.
+// Then the page wiring: B decrypt name, E boot lines, G shard field, H section reveal, heading glitch-in, HUD nav readout, console message.
 // Every effect checks for reduced motion first and, if it's on, shows the finished state at once.
+
+/* ======================================================================
+   SHARD KIT v1. Besides the shapes, it hands out speckPattern (last
+   line), because the T1 transition paints the divider's grain on canvas.
+
+   Every shard on the page (hero field, dividers, section transition,
+   cursor, card panels) is one of these six shapes, drawn by one rule.
+
+   Shapes live in "unit" space: the tail tip is at x = 0, the head tip
+   at x = 100, the middle line is y = 0, and the shard points right.
+   Each is 11 to 20 units wide (5 to 9 times longer than wide): one long,
+   nearly straight edge, a sharp shoulder on the other side, two acute
+   tips, and one bent or notched edge.
+   "inlay" is that shape's thin green sliver, along its upper edge.
+
+   Layering, back to front:
+     1. edge   violet copy of the shape, moved down and right by edgeOffset(length)
+     2. body   pink
+     3. speck  light grain over the body, only when length >= SPECK_FROM
+     4. inlay  thin green sliver, only on shards placed with inlay: true (rare)
+   "far" shards (small background ones) are plain violet with no edge.
+
+   A placed shard is a plain object:
+     { shape: "fang", x: 120, y: 40, len: 160, ang: 0.3, flip: false, inlay: false, far: false }
+   x, y: its middle, in px. len: tail tip to head tip, in px.
+   ang: how far it's turned, in radians. flip: mirrored across its middle line.
+   ====================================================================== */
+var SHARD_KIT = (function () {
+  "use strict";
+
+  var SHAPES = {
+    // broken-glass blade: straight-ish top edge with one slight bend, sharp shoulder low near the tail
+    needle:   { pts: [[0, 0], [60, -4], [100, 0], [34, 12]],
+                inlay: [[18, 0.8], [35.2, -0.6], [52.3, -2], [70, -0.8], [52.3, 1.4], [35.2, 3.3]] },
+    // shoulder near the tail and a small step notched into the lower edge
+    notch:    { pts: [[0, 2], [100, -3], [62, 8], [52, 4], [26, 13]],
+                inlay: [[16, 3.2], [32.5, 1.6], [49, 0.2], [66, 0.8], [49, 1.7], [32.5, 4.5]] },
+    // thin tail, shoulder up near the head, lower edge bent once
+    splinter: { pts: [[0, 1], [100, -2], [74, 10], [22, 6]],
+                inlay: [[30, 1.8], [46.5, 0.6], [63, 0.3], [80, 0.8], [63, 3.1], [46.5, 2.9]] },
+    // lightning kink: thin tail, a step up, then the head
+    hook:     { pts: [[0, 6], [50, -3], [58, -13], [100, -10], [62, 3]],
+                inlay: [[58, -8.8], [68.6, -10.7], [79.1, -10.5], [90, -9.6], [79.1, -8], [68.6, -7]] },
+    // the broadest one, for big shards and the cursor: high shoulder with a notch behind it
+    fang:     { pts: [[0, 0], [66, -14], [74, -8], [100, 0], [44, 10]],
+                inlay: [[20, -2], [34.5, -5.5], [49, -8.1], [64, -8.4], [49, -2.6], [34.5, -1.3]] },
+    // split tail: a V cut into the back end, the two prongs uneven
+    dart:     { pts: [[0, -9], [100, 0], [8, 8], [24, 0]],
+                inlay: [[32, -3], [47.2, -3.6], [62.4, -2.6], [78, -1], [62.4, -0.7], [47.2, -1]] }
+  };
+
+  var COLORS = { body: "#FF2E63", edge: "#7C4DFF", inlay: "#39FF88", speck: "#FFE3EC" };
+  var SPECK_FROM = 120; // px: shards this long or longer get the speckle
+
+  // the violet edge: 2px on small shards, growing with length
+  function edgeOffset(len) { return Math.max(2, Math.round(len / 40)); }
+
+  // small seeded random generator, so a layout comes out the same on every visit
+  function rng(seed) {
+    return function () {
+      seed = (seed + 0x6D2B79F5) | 0;
+      var t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  // one unit point of shard s, moved to its place on the page
+  function toPage(s, p) {
+    var k = s.len / 100, f = s.flip ? -1 : 1;
+    var lx = (p[0] - 50) * k, ly = p[1] * k * f;
+    var c = Math.cos(s.ang), n = Math.sin(s.ang);
+    return [s.x + lx * c - ly * n, s.y + lx * n + ly * c];
+  }
+  function pointsAttr(s, list) {
+    return list.map(function (p) {
+      var q = toPage(s, p);
+      return q[0].toFixed(1) + "," + q[1].toFixed(1);
+    }).join(" ");
+  }
+
+  // the speckle: one 40 x 40 px tile of light grains [x, y, radius, opacity], shared by SVG and canvas
+  var SPECK = (function () {
+    var r = rng(7), out = [];
+    for (var i = 0; i < 60; i++) {
+      out.push([Math.round(r() * 400) / 10, Math.round(r() * 400) / 10,
+                Math.round((0.35 + r() * 0.6) * 10) / 10, Math.round((0.4 + r() * 0.5) * 100) / 100]);
+    }
+    return out;
+  })();
+
+  // ----- SVG -----
+  // put svgDefs(id) once inside the svg's <defs>, then svg(shard, id) for each shard
+  function svgDefs(id) {
+    return '<pattern id="' + id + '" width="40" height="40" patternUnits="userSpaceOnUse">' +
+      SPECK.map(function (d) {
+        return '<circle cx="' + d[0] + '" cy="' + d[1] + '" r="' + d[2] + '" fill="' + COLORS.speck + '" fill-opacity="' + d[3] + '"/>';
+      }).join("") + "</pattern>";
+  }
+  function svg(s, speckId) {
+    var shape = SHAPES[s.shape], body = pointsAttr(s, shape.pts), off = edgeOffset(s.len), out = "";
+    if (s.far) return '<polygon fill="' + COLORS.edge + '" points="' + body + '"/>';
+    out += '<polygon fill="' + COLORS.edge + '" transform="translate(' + off + ' ' + off + ')" points="' + body + '"/>';
+    out += '<polygon fill="' + COLORS.body + '" points="' + body + '"/>';
+    if (s.len >= SPECK_FROM && speckId) out += '<polygon fill="url(#' + speckId + ')" points="' + body + '"/>';
+    if (s.inlay) out += '<polygon fill="' + COLORS.inlay + '" points="' + pointsAttr(s, shape.inlay) + '"/>';
+    return out;
+  }
+
+  // ----- Canvas -----
+  // trace adds a shard's outline to the current path. ox, oy shift it on screen (for the edge).
+  // m is optional motion for animations: { dx, dy, dr, sx, sy } = extra move, turn, and stretch
+  // along (sx) and across (sy) the shard.
+  var STILL = { dx: 0, dy: 0, dr: 0, sx: 1, sy: 1 };
+  function trace(ctx, s, list, ox, oy, m) {
+    m = m || STILL;
+    var k = s.len / 100;
+    ctx.save();
+    ctx.translate(s.x + m.dx + ox, s.y + m.dy + oy);
+    ctx.rotate(s.ang + m.dr);
+    ctx.scale(k * m.sx, k * m.sy * (s.flip ? -1 : 1));
+    ctx.beginPath();
+    list.forEach(function (p, i) {
+      if (i) ctx.lineTo(p[0] - 50, p[1]); else ctx.moveTo(p[0] - 50, p[1]);
+    });
+    ctx.closePath();
+    ctx.restore(); // the path keeps its place; only the transform is undone
+  }
+  var speckTile = null;
+  function speckPattern(ctx) {
+    if (!speckTile) {
+      speckTile = document.createElement("canvas");
+      speckTile.width = speckTile.height = 40;
+      var g = speckTile.getContext("2d");
+      g.fillStyle = COLORS.speck;
+      SPECK.forEach(function (d) {
+        g.globalAlpha = d[3];
+        g.beginPath(); g.arc(d[0], d[1], d[2], 0, Math.PI * 2); g.fill();
+      });
+    }
+    if (!ctx.__kitSpeck) ctx.__kitSpeck = ctx.createPattern(speckTile, "repeat");
+    return ctx.__kitSpeck;
+  }
+  function draw(ctx, s, m) {
+    var shape = SHAPES[s.shape];
+    if (s.far) { trace(ctx, s, shape.pts, 0, 0, m); ctx.fillStyle = COLORS.edge; ctx.fill(); return; }
+    var off = edgeOffset(s.len);
+    trace(ctx, s, shape.pts, off, off, m); ctx.fillStyle = COLORS.edge; ctx.fill();
+    trace(ctx, s, shape.pts, 0, 0, m); ctx.fillStyle = COLORS.body; ctx.fill();
+    if (s.len >= SPECK_FROM) { ctx.fillStyle = speckPattern(ctx); ctx.fill(); }
+    if (s.inlay) { trace(ctx, s, shape.inlay, 0, 0, m); ctx.fillStyle = COLORS.inlay; ctx.fill(); }
+  }
+
+  return {
+    SHAPES: SHAPES, COLORS: COLORS, SPECK_FROM: SPECK_FROM, edgeOffset: edgeOffset,
+    rng: rng, toPage: toPage, svgDefs: svgDefs, svg: svg, trace: trace, draw: draw,
+    speckPattern: speckPattern // added for the T1 transition
+  };
+})();
+/* ======================= end of SHARD KIT ======================= */
+
+
 (function () {
   "use strict";
 

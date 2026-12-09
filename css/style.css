@@ -570,6 +570,19 @@ a { color: var(--lviolet); }
 .chips li { font: 400 .78rem var(--mono); color: var(--text); border: 1px solid var(--violet); padding: 2px 8px; }
 
 .links { display: flex; flex-wrap: wrap; gap: 16px 20px; margin-top: 24px; }
+/* One pink button per card (the first, main link); the others are violet outlines.
+   The outline is two chamfered layers: the face is violet, and a card-colored copy 2px smaller
+   sits inside it (a border would be cut off at the chamfered corners).
+   Pressed or hovered, the outline turns pink. */
+.links .press:not(:first-child) .face { position: relative; color: var(--text); background: var(--violet); }
+.links .press:not(:first-child) .face::before {
+  content: ""; position: absolute; inset: 2px; z-index: -1; background: var(--surface);
+  clip-path: polygon(9px 0, 100% 0, 100% calc(100% - 9px), calc(100% - 9px) 100%, 0 100%, 0 9px);
+}
+.links .press:not(:first-child):active .face { background: var(--pink); }
+@media (hover: hover) {
+  .links .press:not(:first-child):hover .face { background: var(--pink); }
+}
 
 /* ---------- F. CRT glitch screenshot ---------- */
 /* Layers copy the image (from --shot) and only show on hover: two tinted copies shift sideways,

@@ -478,6 +478,9 @@ a { color: var(--lviolet); }
    layers, and when scrolling fast it could draw the flat pink copy before the card on top of it.
    Now the glitch layers only exist on hover, and the pink and violet copies are hidden at rest. */
 .echo { position: relative; isolation: isolate; } /* the card and its copies form one group */
+/* a jump to a card (the Skills proof links) stops 16px below the nav instead of flush under it
+   (the nav's own height is already left free by scroll-padding-top on html) */
+.echo { scroll-margin-top: 16px; }
 .echo .ghost {
   --ease: cubic-bezier(.2, .8, .2, 1);
   position: absolute; inset: 0;
@@ -547,6 +550,10 @@ a { color: var(--lviolet); }
 .shot img { width: 100%; }
 .tall .shot { justify-self: center; }
 .tall .shot img { width: auto; max-height: 480px; }
+/* the phone screenshot gets its height before it loads (the width follows from the width and height
+   in index.html), so nothing below it moves when it arrives and jumps to later cards land right.
+   object-fit keeps its shape if a very narrow screen squeezes its width. */
+.tall .shot img { height: 480px; object-fit: contain; }
 /* display: none until hover: even invisible, the blend layers split the card into extra drawing
    layers, which caused the pink block (see the echo note above) */
 .crt .layer, .crt .slice {
@@ -701,7 +708,7 @@ a { color: var(--lviolet); }
     padding: 22px;
     gap: 22px;
   }
-  .tall .shot img { max-height: 420px; }
+  .tall .shot img { max-height: 420px; height: 420px; }
   /* no screenshot yet: hide the shard panel and keep only the text */
   .shot-art { display: none; }
   .card.no-shot { grid-template-areas: "text"; }

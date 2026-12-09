@@ -484,12 +484,15 @@ a { color: var(--lviolet); }
   .loadout { padding: 22px; }
   .section { padding: 40px 0 64px; }
 }
-@media (max-width: 420px) {
-  /* keep the nav on one compact row */
-  .wrap { padding: 0 14px; }
+/* Keep the nav on one compact row. The full-size nav needs about 448px including the page
+   padding, so it switches to compact below 460px (it used to switch at 420px and spilled over). */
+@media (max-width: 460px) {
   .nav-name { font-size: .95rem; }
   .nav ul { gap: 0; }
   .nav ul a { padding: 0 6px; font-size: .76rem; }
+}
+@media (max-width: 420px) {
+  .wrap { padding: 0 14px; }
   /* chips may wrap inside themselves on the narrowest phones */
   .about-chips li { white-space: normal; }
   /* smaller, tighter title labels so the longest one fits on one line at 375px */

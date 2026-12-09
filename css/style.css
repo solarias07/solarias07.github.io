@@ -365,40 +365,91 @@ a { color: var(--lviolet); }
   white-space: nowrap; max-width: 100%; /* each chip stays on one line where it fits */
 }
 
-/* ---------- Skills "loadout" ---------- */
-/* One chamfered panel. Each group starts with a green tag; each row is skill | where I used it. */
-.loadout-wrap { filter: drop-shadow(6px 6px 0 var(--dviolet)); }
-.loadout {
-  display: grid; gap: 36px;
-  background: var(--surface); clip-path: var(--chamfer);
-  padding: 28px 32px;
+/* ---------- Skills "loadout" (option C) ---------- */
+/* One chamfered panel: a top line, a note, then the slots (tabs) beside their readout cards. */
+.lo-wrap { filter: drop-shadow(6px 6px 0 var(--dviolet)); } /* the clip-path would cut off a box-shadow */
+.lo-panel { background: var(--surface); clip-path: var(--chamfer); padding: 28px 32px 32px; }
+.lo-top {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px;
+  padding-bottom: 18px; border-bottom: 1px solid var(--line);
 }
-.loadout h3.tag { font-size: .8rem; padding: 3px 10px; }
-.loadout dl { margin: 10px 0 0; }
-.load-row {
-  display: grid; align-items: center; gap: 10px 32px;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); /* skill left, chips right */
-  padding: 14px 0;
-  border-bottom: 1px solid var(--line);
+.lo-who { font: 700 .85rem var(--mono); letter-spacing: .12em; }
+.lo-who span { color: var(--pink); }
+.lo-who .lo-sub { color: var(--muted); font-weight: 500; }
+.lo-top .tag { margin-left: auto; padding: 3px 10px; } /* pushed to the right end */
+.lo-note { color: var(--muted); font-size: .92rem; margin-top: 14px; }
+
+.lo-body { margin-top: 24px; }
+/* js/main.js adds .tabs when it runs: slots on the left, the open card on the right.
+   Without JS there's no .tabs, so the slots stay hidden and every card shows, stacked. */
+.lo-body.tabs { display: grid; grid-template-columns: 17rem minmax(0, 1fr); gap: 32px; align-items: start; }
+.lo-slots { display: none; }
+.tabs .lo-slots { display: flex; flex-direction: column; gap: 8px; }
+.slot {
+  position: relative; /* for the pink bar on the open slot */
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; align-items: baseline;
+  width: 100%; min-height: 56px; padding: 10px 14px 10px 16px;
+  text-align: left; cursor: pointer;
+  font: inherit; color: var(--text);
+  background: var(--bg); border: 1px solid var(--line);
 }
-.load-row:last-child { border-bottom: 0; padding-bottom: 0; }
-.load-row dt { font-weight: 600; }
-.load-row dd { margin: 0; }
-/* where-used chips: small violet boxes in mono */
-.used { display: flex; flex-wrap: wrap; gap: 12px; list-style: none; margin: 0; padding: 0; }
-.used li {
-  /* about 32px tall (line + padding + border); with the 12px gap, link tap areas don't overlap */
-  font: 400 .8rem/1.4 var(--mono); color: var(--lviolet);
+.slot-name { font: 600 1.05rem var(--head); }
+.slot-count { font: 500 .74rem var(--mono); color: var(--muted); white-space: nowrap; }
+.slot-tools { grid-column: 1 / -1; font: 400 .74rem var(--mono); color: var(--muted); }
+@media (hover: hover) {
+  .slot:hover { border-color: var(--violet); }
+}
+/* the open slot: lighter fill, violet border, pink bar on the left, pink count */
+.slot[aria-selected="true"] { background: var(--surface); border-color: var(--violet); }
+.slot[aria-selected="true"]::before {
+  content: ""; position: absolute; left: -1px; top: -1px; bottom: -1px; width: 4px; background: var(--pink);
+}
+.slot[aria-selected="true"] .slot-count { color: var(--pink); }
+.slot:focus-visible { outline-offset: 2px; }
+
+/* readout cards */
+.lo-cards { display: grid; gap: 28px; }
+.lo-card { background: var(--bg); border: 1px solid var(--line); padding: 22px 24px 24px; }
+.lo-kicker { font: 500 .74rem var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--lviolet); }
+.lo-card h3 { font-size: clamp(1.25rem, 2.4vw, 1.5rem); font-weight: 600; margin-top: 8px; }
+/* what I did: a list with a violet rule down its left side */
+.lo-did {
+  list-style: none; margin: 16px 0 0; padding: 2px 0 2px 16px;
+  border-left: 2px solid var(--violet);
+  display: grid; gap: 10px; color: var(--soft); max-width: 64ch;
+}
+.lo-count { margin-top: 18px; font: 500 .85rem var(--mono); }
+/* small pink diamond before the count line */
+.lo-count::before {
+  content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 10px; vertical-align: 1px;
+  background: var(--pink); transform: rotate(45deg);
+}
+/* proof links: small violet boxes in mono. 32px tall; with the 12px gap, tap areas don't overlap. */
+.lo-links { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 18px; }
+.chip-link {
+  position: relative; display: inline-flex; align-items: center; min-height: 32px;
+  font: 400 .8rem/1.4 var(--mono); color: var(--text);
   background: rgba(139, 92, 246, .1); border: 1px solid var(--violet);
-  padding: 6px 10px;
+  padding: 5px 10px;
+  text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--lviolet);
 }
-/* project names link to their cards */
-.used a { position: relative; color: var(--text); text-underline-offset: 3px; }
-.used a:hover { color: var(--pink); }
+.chip-link:hover { color: var(--pink); border-color: var(--pink); }
 /* invisible box that makes each link at least 44px tall to tap, without changing how it looks */
-.used a::after {
+.chip-link::after {
   content: ""; position: absolute; left: 0; right: 0;
   top: 50%; height: 44px; transform: translateY(-50%);
+}
+/* swap glitch: a short slice shake when a new slot opens (js/main.js skips it under reduced motion) */
+.lo-card.swap { animation: lo-swap .22s steps(1); }
+@keyframes lo-swap {
+  0% { transform: translateX(6px); clip-path: inset(0 0 60% 0); }
+  30% { transform: translateX(-5px); clip-path: inset(35% 0 20% 0); }
+  60% { transform: translateX(3px); clip-path: inset(0 0 0 0); }
+  100% { transform: none; }
+}
+/* printing shows every card, not just the open one */
+@media print {
+  .lo-card[hidden] { display: block; }
 }
 
 /* ---------- Projects ---------- */
@@ -586,8 +637,10 @@ a { color: var(--lviolet); }
 }
 
 @media (max-width: 860px) {
-  /* loadout rows stack: the skill, then its chips underneath */
-  .load-row { grid-template-columns: minmax(0, 1fr); }
+  /* Skills: slots move above the card, two per row, without the tool line */
+  .lo-body.tabs { grid-template-columns: minmax(0, 1fr); gap: 24px; }
+  .tabs .lo-slots { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .slot-tools { display: none; }
 }
 /* About in one column: the side column moves under the text, photo first, then the card.
    The spine runs on past the text beside the photo and the card, with a node at the card's label
@@ -636,7 +689,8 @@ a { color: var(--lviolet); }
   /* no screenshot yet: hide the shard panel and keep only the text */
   .shot-art { display: none; }
   .card.no-shot { grid-template-areas: "text"; }
-  .loadout { padding: 22px; }
+  .lo-panel { padding: 22px; }
+  .lo-card { padding: 18px; }
   .section { padding: 40px 0 64px; }
 }
 @media (max-width: 640px) {
@@ -667,6 +721,10 @@ a { color: var(--lviolet); }
   .echo { margin-right: 6px; }
   /* same for the contact tiles and their 6px shadow */
   .tiles { margin-right: 6px; }
+  /* and the Skills panel and its 6px shadow */
+  .lo-wrap { margin-right: 6px; }
+  /* Skills slots: the count goes under the name, so "Orchestrate" fits */
+  .slot { grid-template-columns: minmax(0, 1fr); padding: 10px 10px 10px 14px; }
 }
 
 /* ---------- Grain and scanlines over the whole page ---------- */

@@ -408,6 +408,56 @@
   document.querySelectorAll(".sec-head h2").forEach(setupGlitch);
 
 
+  // ---------- Skills slots (tabs) ----------
+  // Each slot button opens its readout card and hides the others with the hidden attribute.
+  // Every card is written out in index.html, so without JS they all just show, one under another.
+  // Keys work like standard tabs: arrows move to the next or previous slot, Home and End jump to the ends.
+  var loBody = document.querySelector(".lo-body");
+  var slots = Array.prototype.slice.call(document.querySelectorAll(".slot"));
+
+  function slotCard(slot) { return document.getElementById(slot.getAttribute("aria-controls")); }
+
+  function openSlot(slot, moveFocus) {
+    slots.forEach(function (s) {
+      var on = s === slot;
+      var card = slotCard(s);
+      s.setAttribute("aria-selected", on ? "true" : "false");
+      s.tabIndex = on ? 0 : -1; // only the open slot is in the Tab order
+      card.hidden = !on;
+      if (on && !reduced()) {
+        card.classList.remove("swap");
+        void card.offsetWidth; // forces a reflow so the glitch can play again
+        card.classList.add("swap");
+      }
+    });
+    if (moveFocus) slot.focus();
+  }
+
+  slots.forEach(function (slot, i) {
+    slot.addEventListener("click", function () { openSlot(slot, false); });
+    slot.addEventListener("keydown", function (e) {
+      var next = null;
+      if (e.key === "ArrowDown" || e.key === "ArrowRight") next = slots[(i + 1) % slots.length];
+      if (e.key === "ArrowUp" || e.key === "ArrowLeft") next = slots[(i - 1 + slots.length) % slots.length];
+      if (e.key === "Home") next = slots[0];
+      if (e.key === "End") next = slots[slots.length - 1];
+      if (next) { e.preventDefault(); openSlot(next, true); }
+    });
+    // remove the glitch class once it has played, so the card rests with no animation
+    slotCard(slot).addEventListener("animationend", function () { slotCard(slot).classList.remove("swap"); });
+  });
+
+  // Start: show the slots, open the first one (no glitch on load), hide the other cards.
+  if (loBody && slots.length) {
+    loBody.classList.add("tabs");
+    slots.forEach(function (s, i) {
+      s.setAttribute("aria-selected", i === 0 ? "true" : "false");
+      s.tabIndex = i === 0 ? 0 : -1;
+      slotCard(s).hidden = i !== 0;
+    });
+  }
+
+
   // ---------- Scroll progress bar (big screens only) ----------
   // Sets the bar's width to how far down the page you are. No animation, so it's the same with
   // reduced motion. It only runs while the bar is shown (2000px and up, see css/style.css).

@@ -178,76 +178,121 @@
       </div>
 
       <div class="reveal-in">
-        <!-- Skills "loadout": one row per skill. The skill (dt) is on the left; where I used it (dd)
-             is on the right as chips. Project names link to their cards in Projects. -->
+        <!-- Skills "loadout" (option C): five slots, each with a readout card that proves it.
+             With JS, the slots work as tabs and only the chosen card shows (js/main.js).
+             Without JS, the slots stay hidden and every card shows, one under another. -->
         <!-- the wrapper carries the violet shadow, since the panel's clip-path would cut one off -->
-        <div class="loadout-wrap">
-          <div class="loadout">
-            <div class="load-group">
-              <h3 class="tag">Built with</h3>
-              <dl>
-                <div class="load-row">
-                  <dt>TypeScript, React, Next.js, Supabase</dt>
-                  <dd>
-                    <ul class="used">
-                      <li><a href="#littafin-fasaha">Littafin Fasaha</a></li>
-                      <li>fixes to <a href="#typing-monkeys">Typing Monkeys</a> with Claude Code</li>
-                    </ul>
-                  </dd>
-                </div>
-                <div class="load-row">
-                  <dt>Python for data</dt>
-                  <dd>
-                    <ul class="used">
-                      <li>My extract script for the <a href="#typing-monkeys">Typing Monkeys</a> map data</li>
-                    </ul>
-                  </dd>
-                </div>
-              </dl>
+        <div class="lo-wrap">
+          <div class="lo-panel">
+            <div class="lo-top">
+              <p class="lo-who">DIEGO <span aria-hidden="true">/</span> <span class="lo-sub">LOADOUT</span></p>
+              <span class="tag">Field-tested</span>
             </div>
-            <div class="load-group">
-              <h3 class="tag">Workflow</h3>
-              <dl>
-                <div class="load-row">
-                  <dt>Git and GitHub pull requests</dt>
-                  <dd>
-                    <ul class="used">
-                      <li>Merged PRs #3 and #4 and shipped PR #6 (<a href="#typing-monkeys">Typing Monkeys</a>)</li>
-                      <li>my PRs #96 and #99 (<a href="#littafin-fasaha">Littafin Fasaha</a>)</li>
-                    </ul>
-                  </dd>
-                </div>
-                <div class="load-row">
-                  <dt>Testing and bug reports</dt>
-                  <dd>
-                    <ul class="used">
-                      <li>A 7-item bug list for <a href="#typing-monkeys">Typing Monkeys</a></li>
-                      <li>tested <a href="#study-desk">Study Desk</a> with the pen</li>
-                    </ul>
-                  </dd>
-                </div>
-                <div class="load-row">
-                  <dt>Working with Claude Code</dt>
-                  <dd>
-                    <ul class="used">
-                      <li><a href="#typing-monkeys">Typing Monkeys</a>, <a href="#project-lago">Project Lago</a> and <a href="#study-desk">Study Desk</a></li>
-                    </ul>
-                  </dd>
-                </div>
-              </dl>
-            </div>
-            <div class="load-group">
-              <h3 class="tag">Design</h3>
-              <dl>
-                <div class="load-row">
-                  <dt>UI research, wireframes and click-through prototypes</dt>
-                  <dd>
-                    <ul class="used">
-                      <li><a href="#typing-monkeys">Typing Monkeys</a></li>
-                    </ul>
-                  </dd>
-                </div>
-              </dl>
+            <p class="lo-note">On teams I'm the designer and the orchestrator. Every slot here was used on a real project; no levels, just where I used it.</p>
+
+            <div class="lo-body">
+              <!-- the slots: tab buttons. Arrow keys move between them (js/main.js). -->
+              <div class="lo-slots" role="tablist" aria-label="Skill slots">
+                <button class="slot" type="button" role="tab" id="t-design" aria-controls="r-design" aria-selected="true">
+                  <span class="slot-name">Design</span><span class="slot-count">2 projects</span>
+                  <span class="slot-tools">UI research, wireframes, prototypes</span>
+                </button>
+                <button class="slot" type="button" role="tab" id="t-build" aria-controls="r-build" aria-selected="false" tabindex="-1">
+                  <span class="slot-name">Build</span><span class="slot-count">2 projects</span>
+                  <span class="slot-tools">TypeScript, React, Next.js, Supabase</span>
+                </button>
+                <button class="slot" type="button" role="tab" id="t-data" aria-controls="r-data" aria-selected="false" tabindex="-1">
+                  <span class="slot-name">Data</span><span class="slot-count">2 projects</span>
+                  <span class="slot-tools">Python</span>
+                </button>
+                <button class="slot" type="button" role="tab" id="t-ship" aria-controls="r-ship" aria-selected="false" tabindex="-1">
+                  <span class="slot-name">Ship</span><span class="slot-count">2 projects</span>
+                  <span class="slot-tools">Git, GitHub PRs, testing, bug reports</span>
+                </button>
+                <button class="slot" type="button" role="tab" id="t-orch" aria-controls="r-orch" aria-selected="false" tabindex="-1">
+                  <span class="slot-name">Orchestrate</span><span class="slot-count">3 projects</span>
+                  <span class="slot-tools">Claude Code</span>
+                </button>
+              </div>
+
+              <!-- the readout cards: one per slot, all written out here -->
+              <div class="lo-cards">
+                <article class="lo-card" id="r-design" role="tabpanel" aria-labelledby="t-design" tabindex="0">
+                  <p class="lo-kicker">Design <span aria-hidden="true">/</span> Typing Monkeys, Study Desk</p>
+                  <h3>UI research, wireframes and click-through prototypes</h3>
+                  <ul class="lo-did">
+                    <li>Did the UI research and wireframes for Typing Monkeys and ran the theme vote.</li>
+                    <li>Made its 24-screen click-through set.</li>
+                    <li>Chose the features and the look for Study Desk.</li>
+                  </ul>
+                  <p class="lo-count">24 screens <span aria-hidden="true">/</span> 1 theme vote</p>
+                  <div class="lo-links">
+                    <a class="chip-link" href="#typing-monkeys">Typing Monkeys card</a>
+                    <a class="chip-link" href="#study-desk">Study Desk card</a>
+                  </div>
+                </article>
+
+                <article class="lo-card" id="r-build" role="tabpanel" aria-labelledby="t-build" tabindex="0">
+                  <p class="lo-kicker">Build <span aria-hidden="true">/</span> Littafin Fasaha, Typing Monkeys</p>
+                  <h3>TypeScript, React, Next.js, Supabase</h3>
+                  <ul class="lo-did">
+                    <li>Built the Littafin Fasaha My Students view and its query.</li>
+                    <li>Wrote the Create Lesson form's state and validation myself and fixed its cursor bug.</li>
+                    <li>Made fixes to Typing Monkeys with Claude Code.</li>
+                  </ul>
+                  <p class="lo-count">2 PRs on Littafin Fasaha: #96 and #99</p>
+                  <div class="lo-links">
+                    <a class="chip-link" href="#littafin-fasaha">Littafin Fasaha card</a>
+                    <a class="chip-link" href="https://github.com/Hajara-Yasmin-Isa/LearningPlatform/pull/96" target="_blank" rel="noopener">PR #96</a>
+                    <a class="chip-link" href="https://github.com/Hajara-Yasmin-Isa/LearningPlatform/pull/99" target="_blank" rel="noopener">PR #99</a>
+                  </div>
+                </article>
+
+                <article class="lo-card" id="r-data" role="tabpanel" aria-labelledby="t-data" tabindex="0">
+                  <p class="lo-kicker">Data <span aria-hidden="true">/</span> Typing Monkeys, Project Lago</p>
+                  <h3>Python for data, and checking it</h3>
+                  <ul class="lo-did">
+                    <li>Wrote the Python extract script that built the Typing Monkeys map data.</li>
+                    <li>For Project Lago, found and downloaded the NISAR radar data and caught that the Oct 30 pass was a noise artifact.</li>
+                  </ul>
+                  <p class="lo-count">1 extract script <span aria-hidden="true">/</span> 1 bad pass caught</p>
+                  <div class="lo-links">
+                    <a class="chip-link" href="#typing-monkeys">Typing Monkeys card</a>
+                    <a class="chip-link" href="#project-lago">Project Lago card</a>
+                  </div>
+                </article>
+
+                <article class="lo-card" id="r-ship" role="tabpanel" aria-labelledby="t-ship" tabindex="0">
+                  <p class="lo-kicker">Ship <span aria-hidden="true">/</span> Typing Monkeys, Littafin Fasaha</p>
+                  <h3>Git, GitHub pull requests, testing and bug reports</h3>
+                  <ul class="lo-did">
+                    <li>On Dec 3, merged Typing Monkeys PRs #3 and #4 and shipped the sleeping-server fix (PR #6).</li>
+                    <li>Sent a 7-item bug list for Typing Monkeys.</li>
+                    <li>Opened PRs #96 and #99 on Littafin Fasaha.</li>
+                  </ul>
+                  <p class="lo-count">PRs #3, #4, #6, #96, #99 <span aria-hidden="true">/</span> 7-item bug list</p>
+                  <div class="lo-links">
+                    <a class="chip-link" href="#typing-monkeys">Typing Monkeys card</a>
+                    <a class="chip-link" href="#littafin-fasaha">Littafin Fasaha card</a>
+                  </div>
+                </article>
+
+                <article class="lo-card" id="r-orch" role="tabpanel" aria-labelledby="t-orch" tabindex="0">
+                  <p class="lo-kicker">Orchestrate <span aria-hidden="true">/</span> Project Lago, Study Desk, Typing Monkeys</p>
+                  <h3>Working with Claude Code</h3>
+                  <ul class="lo-did">
+                    <li>Built Project Lago's layer switcher, legend, control panel and phone layout with Claude Code.</li>
+                    <li>Set the finish-line checks for Study Desk and tested it with the pen.</li>
+                    <li>Shipped the Typing Monkeys sleeping-server fix with Claude Code.</li>
+                  </ul>
+                  <p class="lo-count">3 projects with Claude Code</p>
+                  <div class="lo-links">
+                    <a class="chip-link" href="#project-lago">Project Lago card</a>
+                    <a class="chip-link" href="#study-desk">Study Desk card</a>
+                    <a class="chip-link" href="#typing-monkeys">Typing Monkeys card</a>
+                  </div>
+                </article>
+              </div>
             </div>
           </div>
         </div>

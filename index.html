@@ -85,11 +85,9 @@
   <div class="shard-div" aria-hidden="true"></div>
 
   <!-- ========== About ========== -->
-  <!-- H: "reveal" sections open through a jagged shape when they scroll in -->
-  <section class="section reveal" id="about" aria-labelledby="about-h">
+  <section class="section" id="about" aria-labelledby="about-h">
     <div class="wrap">
-      <!-- section header: decorative number, slash, heading, then a thin rule.
-           It sits outside .reveal-in, so the heading shows before the reveal runs. -->
+      <!-- section header: decorative number, slash, heading, then a thin rule. -->
       <div class="sec-head">
         <p class="sec-num" aria-hidden="true">01 // About</p>
         <div class="sec-title">
@@ -103,45 +101,43 @@
         </div>
       </div>
 
-      <div class="reveal-in">
-        <!-- G: open bracket. A top bar runs across; the text hangs from its left end on a spine
-             (a node at each chapter label). The side column on the right holds my photo, then the quick-facts card. -->
-        <div class="about-g">
-          <span class="about-corner" aria-hidden="true"></span>
-          <div class="about-text">
-            <div class="about-chap lede"><span class="about-label" aria-hidden="true">HEY</span><p>Hey, I'm Diego. I'm a first-year at the University of Illinois studying CS&nbsp;+&nbsp;Linguistics.</p></div>
-            <div class="about-chap"><h3 class="about-label">WHY LINGUISTICS</h3><p>I picked linguistics because of something that happened in high school. A couple of Mexican students at my school weren't being understood by their teachers, and when I tried making an AI agent in NotebookLM it couldn't understand their accents either. For me linguistics is about people being understood in the way that fits them, and I want to help people who are marginalized or don't have access to tech. I'm still figuring out how I want to do that, though. I use AI a lot, and it's been a big help in getting closer to that goal.</p></div>
-            <div class="about-chap"><h3 class="about-label">ON TEAMS</h3><p>On teams I'm usually the designer and the orchestrator, so I'm the one thinking through how everything should work and building the process for it. This summer I'm looking for an internship where I can get hands-on with systems.</p></div>
-            <div class="about-chap"><h3 class="about-label">HOME</h3><p>I grew up in Little Village in Chicago, and being Mexican is a big part of who I am. A lot of that comes from growing up there (my family, the people, the neighborhood, and the food). If you're ever there, Uruapan is the best place for carnitas.</p></div>
-            <div class="about-chap"><h3 class="about-label">THINGS THAT MOVE</h3><p>I've loved things that move my whole life, cars, trains, planes, all of it. When I was young my dad got a 1959 Cadillac so we could work on it together. It's blue-green and it's a really pretty car, I even took it to prom. Since then I've built a go-kart, and now I'm on Offroad Illini, our Baja team, and I can't wait to work on bigger things. I also love music, my favorite artist is Juice WRLD.</p></div>
-          </div>
-          <div class="about-side">
-            <!-- photo with glitch frame: chamfered violet edge, violet offset shadow,
-                 and a brief pink/violet split on hover (the two .split layers are decoration only) -->
-            <div class="about-photo">
-              <div class="photo-edge">
-                <div class="photo-in">
-                  <img src="images/diego-cadillac.jpg" width="900" height="1349" loading="lazy" alt="Diego Arias in a black suit, leaning on the front of a blue-green 1959 Cadillac">
-                  <span class="split sp-p" aria-hidden="true"></span>
-                  <span class="split sp-v" aria-hidden="true"></span>
-                </div>
+      <!-- G: open bracket. A top bar runs across; the text hangs from its left end on a spine
+           (a node at each chapter label). The side column on the right holds my photo, then the quick-facts card. -->
+      <div class="about-g">
+        <span class="about-corner" aria-hidden="true"></span>
+        <div class="about-text">
+          <div class="about-chap lede"><span class="about-label" aria-hidden="true">HEY</span><p>Hey, I'm Diego. I'm a first-year at the University of Illinois studying CS&nbsp;+&nbsp;Linguistics.</p></div>
+          <div class="about-chap"><h3 class="about-label">WHY LINGUISTICS</h3><p>I picked linguistics because of something that happened in high school. A couple of Mexican students at my school weren't being understood by their teachers, and when I tried making an AI agent in NotebookLM it couldn't understand their accents either. For me linguistics is about people being understood in the way that fits them, and I want to help people who are marginalized or don't have access to tech. I'm still figuring out how I want to do that, though. I use AI a lot, and it's been a big help in getting closer to that goal.</p></div>
+          <div class="about-chap"><h3 class="about-label">ON TEAMS</h3><p>On teams I'm usually the designer and the orchestrator, so I'm the one thinking through how everything should work and building the process for it. This summer I'm looking for an internship where I can get hands-on with systems.</p></div>
+          <div class="about-chap"><h3 class="about-label">HOME</h3><p>I grew up in Little Village in Chicago, and being Mexican is a big part of who I am. A lot of that comes from growing up there (my family, the people, the neighborhood, and the food). If you're ever there, Uruapan is the best place for carnitas.</p></div>
+          <div class="about-chap"><h3 class="about-label">THINGS THAT MOVE</h3><p>I've loved things that move my whole life, cars, trains, planes, all of it. When I was young my dad got a 1959 Cadillac so we could work on it together. It's blue-green and it's a really pretty car, I even took it to prom. Since then I've built a go-kart, and now I'm on Offroad Illini, our Baja team, and I can't wait to work on bigger things. I also love music, my favorite artist is Juice WRLD.</p></div>
+        </div>
+        <div class="about-side">
+          <!-- photo with glitch frame: chamfered violet edge, violet offset shadow,
+               and a brief pink/violet split on hover (the two .split layers are decoration only) -->
+          <div class="about-photo">
+            <div class="photo-edge">
+              <div class="photo-in">
+                <img src="images/diego-cadillac.jpg" width="900" height="1349" loading="lazy" alt="Diego Arias in a black suit, leaning on the front of a blue-green 1959 Cadillac">
+                <span class="split sp-p" aria-hidden="true"></span>
+                <span class="split sp-v" aria-hidden="true"></span>
               </div>
             </div>
-            <div class="about-card">
-              <p class="about-card-head" aria-hidden="true">QUICK FACTS</p>
-              <ul class="about-chips" aria-label="Quick facts">
-                <li>First-year, CS + Linguistics</li>
-                <li>Tech that understands everyone</li>
-                <li>Little Village, Chicago</li>
-                <li>Mexican</li>
-                <li>Spanish</li>
-                <li>Designer + orchestrator</li>
-                <li>Offroad Illini (Baja)</li>
-                <li>1959 Cadillac</li>
-                <li>Ramen ranker</li>
-                <li>Juice WRLD</li>
-              </ul>
-            </div>
+          </div>
+          <div class="about-card">
+            <p class="about-card-head" aria-hidden="true">QUICK FACTS</p>
+            <ul class="about-chips" aria-label="Quick facts">
+              <li>First-year, CS + Linguistics</li>
+              <li>Tech that understands everyone</li>
+              <li>Little Village, Chicago</li>
+              <li>Mexican</li>
+              <li>Spanish</li>
+              <li>Designer + orchestrator</li>
+              <li>Offroad Illini (Baja)</li>
+              <li>1959 Cadillac</li>
+              <li>Ramen ranker</li>
+              <li>Juice WRLD</li>
+            </ul>
           </div>
         </div>
       </div>
@@ -151,10 +147,9 @@
   <div class="shard-div" aria-hidden="true"></div>
 
   <!-- ========== Skills ========== -->
-  <section class="section reveal" id="skills" aria-labelledby="skills-h">
+  <section class="section" id="skills" aria-labelledby="skills-h">
     <div class="wrap">
-      <!-- section header: decorative number, slash, heading, then a thin rule.
-           It sits outside .reveal-in, so the heading shows before the reveal runs. -->
+      <!-- section header: decorative number, slash, heading, then a thin rule. -->
       <div class="sec-head">
         <p class="sec-num" aria-hidden="true">02 // Skills</p>
         <div class="sec-title">
@@ -168,121 +163,119 @@
         </div>
       </div>
 
-      <div class="reveal-in">
-        <!-- Skills "loadout" (option C): five slots, each with a readout card that proves it.
-             With JS, the slots work as tabs and only the chosen card shows (js/main.js).
-             Without JS, the slots stay hidden and every card shows, one under another. -->
-        <!-- the wrapper carries the violet shadow, since the panel's clip-path would cut one off -->
-        <div class="lo-wrap">
-          <div class="lo-panel">
-            <div class="lo-top">
-              <p class="lo-who">DIEGO <span aria-hidden="true">/</span> <span class="lo-sub">LOADOUT</span></p>
+      <!-- Skills "loadout" (option C): five slots, each with a readout card that proves it.
+           With JS, the slots work as tabs and only the chosen card shows (js/main.js).
+           Without JS, the slots stay hidden and every card shows, one under another. -->
+      <!-- the wrapper carries the violet shadow, since the panel's clip-path would cut one off -->
+      <div class="lo-wrap">
+        <div class="lo-panel">
+          <div class="lo-top">
+            <p class="lo-who">DIEGO <span aria-hidden="true">/</span> <span class="lo-sub">LOADOUT</span></p>
+          </div>
+          <p class="lo-note">On teams I'm the designer and the orchestrator. Every slot here was used on a real project; no levels, just where I used it.</p>
+
+          <div class="lo-body">
+            <!-- the slots: tab buttons. Arrow keys move between them (js/main.js). -->
+            <div class="lo-slots" role="tablist" aria-label="Skill slots">
+              <button class="slot" type="button" role="tab" id="t-design" aria-controls="r-design" aria-selected="true">
+                <span class="slot-name">Design</span><span class="slot-count">2 projects</span>
+                <span class="slot-tools">UI research, wireframes, prototypes</span>
+              </button>
+              <button class="slot" type="button" role="tab" id="t-build" aria-controls="r-build" aria-selected="false" tabindex="-1">
+                <span class="slot-name">Build</span><span class="slot-count">2 projects</span>
+                <span class="slot-tools">TypeScript, React, Next.js, Supabase</span>
+              </button>
+              <button class="slot" type="button" role="tab" id="t-data" aria-controls="r-data" aria-selected="false" tabindex="-1">
+                <span class="slot-name">Data</span><span class="slot-count">2 projects</span>
+                <span class="slot-tools">Python</span>
+              </button>
+              <button class="slot" type="button" role="tab" id="t-ship" aria-controls="r-ship" aria-selected="false" tabindex="-1">
+                <span class="slot-name">Ship</span><span class="slot-count">2 projects</span>
+                <span class="slot-tools">Git, GitHub PRs, testing, bug reports</span>
+              </button>
+              <button class="slot" type="button" role="tab" id="t-orch" aria-controls="r-orch" aria-selected="false" tabindex="-1">
+                <span class="slot-name">Orchestrate</span><span class="slot-count">3 projects</span>
+                <span class="slot-tools">Claude Code</span>
+              </button>
             </div>
-            <p class="lo-note">On teams I'm the designer and the orchestrator. Every slot here was used on a real project; no levels, just where I used it.</p>
 
-            <div class="lo-body">
-              <!-- the slots: tab buttons. Arrow keys move between them (js/main.js). -->
-              <div class="lo-slots" role="tablist" aria-label="Skill slots">
-                <button class="slot" type="button" role="tab" id="t-design" aria-controls="r-design" aria-selected="true">
-                  <span class="slot-name">Design</span><span class="slot-count">2 projects</span>
-                  <span class="slot-tools">UI research, wireframes, prototypes</span>
-                </button>
-                <button class="slot" type="button" role="tab" id="t-build" aria-controls="r-build" aria-selected="false" tabindex="-1">
-                  <span class="slot-name">Build</span><span class="slot-count">2 projects</span>
-                  <span class="slot-tools">TypeScript, React, Next.js, Supabase</span>
-                </button>
-                <button class="slot" type="button" role="tab" id="t-data" aria-controls="r-data" aria-selected="false" tabindex="-1">
-                  <span class="slot-name">Data</span><span class="slot-count">2 projects</span>
-                  <span class="slot-tools">Python</span>
-                </button>
-                <button class="slot" type="button" role="tab" id="t-ship" aria-controls="r-ship" aria-selected="false" tabindex="-1">
-                  <span class="slot-name">Ship</span><span class="slot-count">2 projects</span>
-                  <span class="slot-tools">Git, GitHub PRs, testing, bug reports</span>
-                </button>
-                <button class="slot" type="button" role="tab" id="t-orch" aria-controls="r-orch" aria-selected="false" tabindex="-1">
-                  <span class="slot-name">Orchestrate</span><span class="slot-count">3 projects</span>
-                  <span class="slot-tools">Claude Code</span>
-                </button>
-              </div>
+            <!-- the readout cards: one per slot, all written out here -->
+            <div class="lo-cards">
+              <article class="lo-card" id="r-design" role="tabpanel" aria-labelledby="t-design" tabindex="0">
+                <p class="lo-kicker">Design <span aria-hidden="true">/</span> Typing Monkeys, Study Desk</p>
+                <h3>UI research, wireframes and click-through prototypes</h3>
+                <ul class="lo-did">
+                  <li>Did the UI research and wireframes for Typing Monkeys and ran the theme vote.</li>
+                  <li>Made its 24-screen click-through set.</li>
+                  <li>Chose the features and the look for Study Desk.</li>
+                </ul>
+                <p class="lo-count">24 screens <span aria-hidden="true">/</span> 1 theme vote</p>
+                <div class="lo-links">
+                  <a class="chip-link" href="#typing-monkeys">Typing Monkeys card</a>
+                  <a class="chip-link" href="#study-desk">Study Desk card</a>
+                </div>
+              </article>
 
-              <!-- the readout cards: one per slot, all written out here -->
-              <div class="lo-cards">
-                <article class="lo-card" id="r-design" role="tabpanel" aria-labelledby="t-design" tabindex="0">
-                  <p class="lo-kicker">Design <span aria-hidden="true">/</span> Typing Monkeys, Study Desk</p>
-                  <h3>UI research, wireframes and click-through prototypes</h3>
-                  <ul class="lo-did">
-                    <li>Did the UI research and wireframes for Typing Monkeys and ran the theme vote.</li>
-                    <li>Made its 24-screen click-through set.</li>
-                    <li>Chose the features and the look for Study Desk.</li>
-                  </ul>
-                  <p class="lo-count">24 screens <span aria-hidden="true">/</span> 1 theme vote</p>
-                  <div class="lo-links">
-                    <a class="chip-link" href="#typing-monkeys">Typing Monkeys card</a>
-                    <a class="chip-link" href="#study-desk">Study Desk card</a>
-                  </div>
-                </article>
+              <article class="lo-card" id="r-build" role="tabpanel" aria-labelledby="t-build" tabindex="0">
+                <p class="lo-kicker">Build <span aria-hidden="true">/</span> Littafin Fasaha, Typing Monkeys</p>
+                <h3>TypeScript, React, Next.js, Supabase</h3>
+                <ul class="lo-did">
+                  <li>Built the Littafin Fasaha My Students view and its query.</li>
+                  <li>Wrote the Create Lesson form's state and validation myself and fixed its cursor bug.</li>
+                  <li>Made fixes to Typing Monkeys with Claude Code.</li>
+                </ul>
+                <p class="lo-count">2 PRs on Littafin Fasaha: #96 and #99</p>
+                <div class="lo-links">
+                  <a class="chip-link" href="#littafin-fasaha">Littafin Fasaha card</a>
+                  <a class="chip-link" href="https://github.com/Hajara-Yasmin-Isa/LearningPlatform/pull/96" target="_blank" rel="noopener">PR #96</a>
+                  <a class="chip-link" href="https://github.com/Hajara-Yasmin-Isa/LearningPlatform/pull/99" target="_blank" rel="noopener">PR #99</a>
+                </div>
+              </article>
 
-                <article class="lo-card" id="r-build" role="tabpanel" aria-labelledby="t-build" tabindex="0">
-                  <p class="lo-kicker">Build <span aria-hidden="true">/</span> Littafin Fasaha, Typing Monkeys</p>
-                  <h3>TypeScript, React, Next.js, Supabase</h3>
-                  <ul class="lo-did">
-                    <li>Built the Littafin Fasaha My Students view and its query.</li>
-                    <li>Wrote the Create Lesson form's state and validation myself and fixed its cursor bug.</li>
-                    <li>Made fixes to Typing Monkeys with Claude Code.</li>
-                  </ul>
-                  <p class="lo-count">2 PRs on Littafin Fasaha: #96 and #99</p>
-                  <div class="lo-links">
-                    <a class="chip-link" href="#littafin-fasaha">Littafin Fasaha card</a>
-                    <a class="chip-link" href="https://github.com/Hajara-Yasmin-Isa/LearningPlatform/pull/96" target="_blank" rel="noopener">PR #96</a>
-                    <a class="chip-link" href="https://github.com/Hajara-Yasmin-Isa/LearningPlatform/pull/99" target="_blank" rel="noopener">PR #99</a>
-                  </div>
-                </article>
+              <article class="lo-card" id="r-data" role="tabpanel" aria-labelledby="t-data" tabindex="0">
+                <p class="lo-kicker">Data <span aria-hidden="true">/</span> Typing Monkeys, Project Lago</p>
+                <h3>Python for data, and checking it</h3>
+                <ul class="lo-did">
+                  <li>Wrote the Python extract script that built the Typing Monkeys map data.</li>
+                  <li>For Project Lago, found and downloaded the NISAR radar data and caught that the Oct 30 pass was a noise artifact.</li>
+                </ul>
+                <p class="lo-count">1 extract script <span aria-hidden="true">/</span> 1 bad pass caught</p>
+                <div class="lo-links">
+                  <a class="chip-link" href="#typing-monkeys">Typing Monkeys card</a>
+                  <a class="chip-link" href="#project-lago">Project Lago card</a>
+                </div>
+              </article>
 
-                <article class="lo-card" id="r-data" role="tabpanel" aria-labelledby="t-data" tabindex="0">
-                  <p class="lo-kicker">Data <span aria-hidden="true">/</span> Typing Monkeys, Project Lago</p>
-                  <h3>Python for data, and checking it</h3>
-                  <ul class="lo-did">
-                    <li>Wrote the Python extract script that built the Typing Monkeys map data.</li>
-                    <li>For Project Lago, found and downloaded the NISAR radar data and caught that the Oct 30 pass was a noise artifact.</li>
-                  </ul>
-                  <p class="lo-count">1 extract script <span aria-hidden="true">/</span> 1 bad pass caught</p>
-                  <div class="lo-links">
-                    <a class="chip-link" href="#typing-monkeys">Typing Monkeys card</a>
-                    <a class="chip-link" href="#project-lago">Project Lago card</a>
-                  </div>
-                </article>
+              <article class="lo-card" id="r-ship" role="tabpanel" aria-labelledby="t-ship" tabindex="0">
+                <p class="lo-kicker">Ship <span aria-hidden="true">/</span> Typing Monkeys, Littafin Fasaha</p>
+                <h3>Git, GitHub pull requests, testing and bug reports</h3>
+                <ul class="lo-did">
+                  <li>On Dec 3, merged Typing Monkeys PRs #3 and #4 and shipped the sleeping-server fix (PR #6).</li>
+                  <li>Sent a 7-item bug list for Typing Monkeys.</li>
+                  <li>Opened PRs #96 and #99 on Littafin Fasaha.</li>
+                </ul>
+                <p class="lo-count">merged #3, #4 <span aria-hidden="true">·</span> shipped #6 <span aria-hidden="true">·</span> wrote #96, #99 <span aria-hidden="true">/</span> 7-item bug list</p>
+                <div class="lo-links">
+                  <a class="chip-link" href="#typing-monkeys">Typing Monkeys card</a>
+                  <a class="chip-link" href="#littafin-fasaha">Littafin Fasaha card</a>
+                </div>
+              </article>
 
-                <article class="lo-card" id="r-ship" role="tabpanel" aria-labelledby="t-ship" tabindex="0">
-                  <p class="lo-kicker">Ship <span aria-hidden="true">/</span> Typing Monkeys, Littafin Fasaha</p>
-                  <h3>Git, GitHub pull requests, testing and bug reports</h3>
-                  <ul class="lo-did">
-                    <li>On Dec 3, merged Typing Monkeys PRs #3 and #4 and shipped the sleeping-server fix (PR #6).</li>
-                    <li>Sent a 7-item bug list for Typing Monkeys.</li>
-                    <li>Opened PRs #96 and #99 on Littafin Fasaha.</li>
-                  </ul>
-                  <p class="lo-count">merged #3, #4 <span aria-hidden="true">·</span> shipped #6 <span aria-hidden="true">·</span> wrote #96, #99 <span aria-hidden="true">/</span> 7-item bug list</p>
-                  <div class="lo-links">
-                    <a class="chip-link" href="#typing-monkeys">Typing Monkeys card</a>
-                    <a class="chip-link" href="#littafin-fasaha">Littafin Fasaha card</a>
-                  </div>
-                </article>
-
-                <article class="lo-card" id="r-orch" role="tabpanel" aria-labelledby="t-orch" tabindex="0">
-                  <p class="lo-kicker">Orchestrate <span aria-hidden="true">/</span> Project Lago, Study Desk, Typing Monkeys</p>
-                  <h3>Working with Claude Code</h3>
-                  <ul class="lo-did">
-                    <li>Built Project Lago's layer switcher, legend, control panel and phone layout with Claude Code.</li>
-                    <li>Set the finish-line checks for Study Desk and tested it with the pen.</li>
-                    <li>Shipped the Typing Monkeys sleeping-server fix with Claude Code.</li>
-                  </ul>
-                  <p class="lo-count">3 projects with Claude Code</p>
-                  <div class="lo-links">
-                    <a class="chip-link" href="#project-lago">Project Lago card</a>
-                    <a class="chip-link" href="#study-desk">Study Desk card</a>
-                    <a class="chip-link" href="#typing-monkeys">Typing Monkeys card</a>
-                  </div>
-                </article>
-              </div>
+              <article class="lo-card" id="r-orch" role="tabpanel" aria-labelledby="t-orch" tabindex="0">
+                <p class="lo-kicker">Orchestrate <span aria-hidden="true">/</span> Project Lago, Study Desk, Typing Monkeys</p>
+                <h3>Working with Claude Code</h3>
+                <ul class="lo-did">
+                  <li>Built Project Lago's layer switcher, legend, control panel and phone layout with Claude Code.</li>
+                  <li>Set the finish-line checks for Study Desk and tested it with the pen.</li>
+                  <li>Shipped the Typing Monkeys sleeping-server fix with Claude Code.</li>
+                </ul>
+                <p class="lo-count">3 projects with Claude Code</p>
+                <div class="lo-links">
+                  <a class="chip-link" href="#project-lago">Project Lago card</a>
+                  <a class="chip-link" href="#study-desk">Study Desk card</a>
+                  <a class="chip-link" href="#typing-monkeys">Typing Monkeys card</a>
+                </div>
+              </article>
             </div>
           </div>
         </div>
@@ -293,10 +286,9 @@
   <div class="shard-div" aria-hidden="true"></div>
 
   <!-- ========== Projects ========== -->
-  <section class="section reveal" id="projects" aria-labelledby="projects-h">
+  <section class="section" id="projects" aria-labelledby="projects-h">
     <div class="wrap">
-      <!-- section header: decorative number, slash, heading, then a thin rule.
-           It sits outside .reveal-in, so the heading shows before the reveal runs. -->
+      <!-- section header: decorative number, slash, heading, then a thin rule. -->
       <div class="sec-head">
         <p class="sec-num" aria-hidden="true">03 // Projects</p>
         <div class="sec-title">
@@ -310,191 +302,189 @@
         </div>
       </div>
 
-      <div class="reveal-in">
-        <div class="projects">
+      <div class="projects">
 
-          <!-- Project card. C: the three .ghost spans are the echo copies behind the card. -->
-          <article class="echo" id="littafin-fasaha" aria-labelledby="p-littafin">
-            <span class="ghost g3" aria-hidden="true"></span>
-            <span class="ghost g2" aria-hidden="true"></span>
-            <span class="ghost g1" aria-hidden="true"></span>
-            <div class="card no-shot">
-              <!-- This card has no screenshot: a small shard panel fills the screenshot side.
-                   Decoration only; hidden on phones by CSS. -->
-              <div class="shot-art" aria-hidden="true">
-                <svg viewBox="0 0 320 240" focusable="false">
-                  <defs>
-                    <pattern id="speck-card" width="48" height="48" patternUnits="userSpaceOnUse">
-                      <circle cx="22" cy="18" r="0.6" fill="#FFE3EC"/>
-                      <circle cx="41" cy="1" r="1.0" fill="#FFE3EC"/>
-                      <circle cx="42" cy="5" r="1.0" fill="#FFE3EC"/>
-                      <circle cx="29" cy="3" r="0.8" fill="#FFE3EC"/>
-                      <circle cx="33" cy="22" r="1.2" fill="#FFE3EC"/>
-                      <circle cx="8" cy="12" r="0.6" fill="#FFE3EC"/>
-                      <circle cx="24" cy="43" r="1.0" fill="#FFE3EC"/>
-                      <circle cx="37" cy="19" r="1.2" fill="#FFE3EC"/>
-                      <circle cx="6" cy="14" r="1.1" fill="#FFE3EC"/>
-                      <circle cx="34" cy="20" r="0.6" fill="#FFE3EC"/>
-                      <circle cx="13" cy="11" r="0.8" fill="#FFE3EC"/>
-                      <circle cx="38" cy="10" r="1.3" fill="#FFE3EC"/>
-                      <circle cx="41" cy="4" r="0.8" fill="#FFE3EC"/>
-                      <circle cx="24" cy="2" r="0.9" fill="#FFE3EC"/>
-                    </pattern>
-                  </defs>
-                  <!-- a jagged pink slash: violet edge, speckle, thin light core -->
-                  <polygon fill="#7C4DFF" points="142,8 148,36 143,64 150,92 146,120 140,148 147,176 150,204 143,232 171,232 173,204 171,176 174,148 173,120 176,92 180,64 176,36 178,8" transform="translate(-7 0)"/>
-                  <polygon fill="#FF2E63" points="142,8 148,36 143,64 150,92 146,120 140,148 147,176 150,204 143,232 171,232 173,204 171,176 174,148 173,120 176,92 180,64 176,36 178,8"/>
-                  <polygon fill="url(#speck-card)" points="142,8 148,36 143,64 150,92 146,120 140,148 147,176 150,204 143,232 171,232 173,204 171,176 174,148 173,120 176,92 180,64 176,36 178,8"/>
-                  <rect x="159" y="8" width="3" height="224" fill="#EDEAF5"/>
-                  <!-- loose shards around it -->
-                  <g fill="#FF2E63">
-                    <polygon points="288,178 294,167 309,157 307,166"/>
-                    <polygon points="64,35 64,26 81,21 80,29"/>
-                    <polygon points="240,74 226,70 218,56 229,55"/>
-                    <polygon points="119,77 120,69 132,63 131,70"/>
-                    <polygon points="254,203 240,202 233,189 245,190"/>
-                    <polygon points="74,104 90,97 109,95 97,104"/>
-                  </g>
-                  <g fill="#8B5CF6">
-                    <polygon points="119,59 115,50 126,42 131,52"/>
-                    <polygon points="289,98 298,90 307,99 300,105"/>
-                    <polygon points="198,205 204,193 222,198 214,207"/>
-                    <polygon points="39,60 40,71 30,84 29,76"/>
-                    <polygon points="243,39 233,28 229,5 237,15"/>
-                  </g>
-                  <g fill="#39FF88">
-                    <polygon points="236,145 228,138 234,127 239,131"/>
-                    <polygon points="119,130 122,138 114,148 112,141"/>
-                    <polygon points="228,97 235,116 230,134 223,123"/>
-                  </g>
-                </svg>
+        <!-- Project card. C: the three .ghost spans are the echo copies behind the card. -->
+        <article class="echo" id="littafin-fasaha" aria-labelledby="p-littafin">
+          <span class="ghost g3" aria-hidden="true"></span>
+          <span class="ghost g2" aria-hidden="true"></span>
+          <span class="ghost g1" aria-hidden="true"></span>
+          <div class="card no-shot">
+            <!-- This card has no screenshot: a small shard panel fills the screenshot side.
+                 Decoration only; hidden on phones by CSS. -->
+            <div class="shot-art" aria-hidden="true">
+              <svg viewBox="0 0 320 240" focusable="false">
+                <defs>
+                  <pattern id="speck-card" width="48" height="48" patternUnits="userSpaceOnUse">
+                    <circle cx="22" cy="18" r="0.6" fill="#FFE3EC"/>
+                    <circle cx="41" cy="1" r="1.0" fill="#FFE3EC"/>
+                    <circle cx="42" cy="5" r="1.0" fill="#FFE3EC"/>
+                    <circle cx="29" cy="3" r="0.8" fill="#FFE3EC"/>
+                    <circle cx="33" cy="22" r="1.2" fill="#FFE3EC"/>
+                    <circle cx="8" cy="12" r="0.6" fill="#FFE3EC"/>
+                    <circle cx="24" cy="43" r="1.0" fill="#FFE3EC"/>
+                    <circle cx="37" cy="19" r="1.2" fill="#FFE3EC"/>
+                    <circle cx="6" cy="14" r="1.1" fill="#FFE3EC"/>
+                    <circle cx="34" cy="20" r="0.6" fill="#FFE3EC"/>
+                    <circle cx="13" cy="11" r="0.8" fill="#FFE3EC"/>
+                    <circle cx="38" cy="10" r="1.3" fill="#FFE3EC"/>
+                    <circle cx="41" cy="4" r="0.8" fill="#FFE3EC"/>
+                    <circle cx="24" cy="2" r="0.9" fill="#FFE3EC"/>
+                  </pattern>
+                </defs>
+                <!-- a jagged pink slash: violet edge, speckle, thin light core -->
+                <polygon fill="#7C4DFF" points="142,8 148,36 143,64 150,92 146,120 140,148 147,176 150,204 143,232 171,232 173,204 171,176 174,148 173,120 176,92 180,64 176,36 178,8" transform="translate(-7 0)"/>
+                <polygon fill="#FF2E63" points="142,8 148,36 143,64 150,92 146,120 140,148 147,176 150,204 143,232 171,232 173,204 171,176 174,148 173,120 176,92 180,64 176,36 178,8"/>
+                <polygon fill="url(#speck-card)" points="142,8 148,36 143,64 150,92 146,120 140,148 147,176 150,204 143,232 171,232 173,204 171,176 174,148 173,120 176,92 180,64 176,36 178,8"/>
+                <rect x="159" y="8" width="3" height="224" fill="#EDEAF5"/>
+                <!-- loose shards around it -->
+                <g fill="#FF2E63">
+                  <polygon points="288,178 294,167 309,157 307,166"/>
+                  <polygon points="64,35 64,26 81,21 80,29"/>
+                  <polygon points="240,74 226,70 218,56 229,55"/>
+                  <polygon points="119,77 120,69 132,63 131,70"/>
+                  <polygon points="254,203 240,202 233,189 245,190"/>
+                  <polygon points="74,104 90,97 109,95 97,104"/>
+                </g>
+                <g fill="#8B5CF6">
+                  <polygon points="119,59 115,50 126,42 131,52"/>
+                  <polygon points="289,98 298,90 307,99 300,105"/>
+                  <polygon points="198,205 204,193 222,198 214,207"/>
+                  <polygon points="39,60 40,71 30,84 29,76"/>
+                  <polygon points="243,39 233,28 229,5 237,15"/>
+                </g>
+                <g fill="#39FF88">
+                  <polygon points="236,145 228,138 234,127 239,131"/>
+                  <polygon points="119,130 122,138 114,148 112,141"/>
+                  <polygon points="228,97 235,116 230,134 223,123"/>
+                </g>
+              </svg>
 
+            </div>
+            <div class="card-text">
+              <p class="kicker">Team project: instructor dashboard</p>
+              <h3 id="p-littafin">Littafin Fasaha</h3>
+              <p class="problem">A language-first platform that teaches computing in Hausa, so learners skip the translation barrier.</p>
+              <!-- A: MY PART tag -->
+              <div class="mypart">
+                <span class="tag">My part</span>
+                <p>Built the My Students view and its query; wrote the Create Lesson form's state and validation myself and fixed its cursor bug.</p>
               </div>
-              <div class="card-text">
-                <p class="kicker">Team project: instructor dashboard</p>
-                <h3 id="p-littafin">Littafin Fasaha</h3>
-                <p class="problem">A language-first platform that teaches computing in Hausa, so learners skip the translation barrier.</p>
-                <!-- A: MY PART tag -->
-                <div class="mypart">
-                  <span class="tag">My part</span>
-                  <p>Built the My Students view and its query; wrote the Create Lesson form's state and validation myself and fixed its cursor bug.</p>
-                </div>
-                <p class="stack-label">Project stack</p>
-                <ul class="chips">
-                  <li>Next.js</li><li>TypeScript</li><li>Supabase</li>
-                </ul>
-                <div class="links">
-                  <a class="press small hud" href="https://learning-platform-eight-self.vercel.app" target="_blank" rel="noopener" aria-describedby="p-littafin"><span class="face">Live app</span><span class="br" aria-hidden="true"></span></a>
-                  <a class="press small hud" href="https://github.com/Hajara-Yasmin-Isa/LearningPlatform" target="_blank" rel="noopener" aria-describedby="p-littafin"><span class="face">Code on GitHub</span><span class="br" aria-hidden="true"></span></a>
-                  <a class="press small hud" href="https://github.com/Hajara-Yasmin-Isa/LearningPlatform/pull/96" target="_blank" rel="noopener" aria-describedby="p-littafin"><span class="face">PR #96</span><span class="br" aria-hidden="true"></span></a>
-                  <a class="press small hud" href="https://github.com/Hajara-Yasmin-Isa/LearningPlatform/pull/99" target="_blank" rel="noopener" aria-describedby="p-littafin"><span class="face">PR #99</span><span class="br" aria-hidden="true"></span></a>
-                </div>
+              <p class="stack-label">Project stack</p>
+              <ul class="chips">
+                <li>Next.js</li><li>TypeScript</li><li>Supabase</li>
+              </ul>
+              <div class="links">
+                <a class="press small hud" href="https://learning-platform-eight-self.vercel.app" target="_blank" rel="noopener" aria-describedby="p-littafin"><span class="face">Live app</span><span class="br" aria-hidden="true"></span></a>
+                <a class="press small hud" href="https://github.com/Hajara-Yasmin-Isa/LearningPlatform" target="_blank" rel="noopener" aria-describedby="p-littafin"><span class="face">Code on GitHub</span><span class="br" aria-hidden="true"></span></a>
+                <a class="press small hud" href="https://github.com/Hajara-Yasmin-Isa/LearningPlatform/pull/96" target="_blank" rel="noopener" aria-describedby="p-littafin"><span class="face">PR #96</span><span class="br" aria-hidden="true"></span></a>
+                <a class="press small hud" href="https://github.com/Hajara-Yasmin-Isa/LearningPlatform/pull/99" target="_blank" rel="noopener" aria-describedby="p-littafin"><span class="face">PR #99</span><span class="br" aria-hidden="true"></span></a>
               </div>
             </div>
-          </article>
+          </div>
+        </article>
 
-          <article class="echo" id="project-lago" aria-labelledby="p-lago">
-            <span class="ghost g3" aria-hidden="true"></span>
-            <span class="ghost g2" aria-hidden="true"></span>
-            <span class="ghost g1" aria-hidden="true"></span>
-            <div class="card">
-              <!-- F: the glitch layers copy this image; its path is also in css/style.css (.shot-lago) -->
-              <figure class="shot crt shot-lago">
-                <img src="images/lago.jpg" width="1280" height="800" loading="lazy" alt="Project Lago web map of Mexico City showing NISAR radar data, with the layer panel and landmarks list">
-                <span class="layer tint-p" aria-hidden="true"></span>
-                <span class="layer tint-v" aria-hidden="true"></span>
-                <span class="slice s1" aria-hidden="true"></span>
-                <span class="slice s2" aria-hidden="true"></span>
-                <span class="slice s3" aria-hidden="true"></span>
-              </figure>
-              <div class="card-text">
-                <p class="kicker">Team hackathon project: NASA Space Apps</p>
-                <h3 id="p-lago">Project Lago</h3>
-                <p class="problem">Mexico City is sinking; Lago puts a year of NASA and ISRO NISAR radar data on a map anyone can explore.</p>
-                <div class="mypart">
-                  <span class="tag">My part</span>
-                  <p>Set the study area, found and downloaded the NISAR data, caught that the Oct 30 pass was a noise artifact; built the layer switcher, legend, control panel and phone layout with Claude Code; presented the demo.</p>
-                </div>
-                <p class="stack-label">Project stack</p>
-                <ul class="chips">
-                  <li>React</li><li>TypeScript</li><li>MapLibre GL</li><li>Python</li>
-                </ul>
-                <div class="links">
-                  <a class="press small hud" href="https://yellow-desert-02401091e.4.azurestaticapps.net" target="_blank" rel="noopener" aria-describedby="p-lago"><span class="face">Live app</span><span class="br" aria-hidden="true"></span></a>
-                  <a class="press small hud" href="https://github.com/BUILT-Illinois/built-to-last-nasa-space-apps-2026" target="_blank" rel="noopener" aria-describedby="p-lago"><span class="face">Code on GitHub</span><span class="br" aria-hidden="true"></span></a>
-                </div>
+        <article class="echo" id="project-lago" aria-labelledby="p-lago">
+          <span class="ghost g3" aria-hidden="true"></span>
+          <span class="ghost g2" aria-hidden="true"></span>
+          <span class="ghost g1" aria-hidden="true"></span>
+          <div class="card">
+            <!-- F: the glitch layers copy this image; its path is also in css/style.css (.shot-lago) -->
+            <figure class="shot crt shot-lago">
+              <img src="images/lago.jpg" width="1280" height="800" loading="lazy" alt="Project Lago web map of Mexico City showing NISAR radar data, with the layer panel and landmarks list">
+              <span class="layer tint-p" aria-hidden="true"></span>
+              <span class="layer tint-v" aria-hidden="true"></span>
+              <span class="slice s1" aria-hidden="true"></span>
+              <span class="slice s2" aria-hidden="true"></span>
+              <span class="slice s3" aria-hidden="true"></span>
+            </figure>
+            <div class="card-text">
+              <p class="kicker">Team hackathon project: NASA Space Apps</p>
+              <h3 id="p-lago">Project Lago</h3>
+              <p class="problem">Mexico City is sinking; Lago puts a year of NASA and ISRO NISAR radar data on a map anyone can explore.</p>
+              <div class="mypart">
+                <span class="tag">My part</span>
+                <p>Set the study area, found and downloaded the NISAR data, caught that the Oct 30 pass was a noise artifact; built the layer switcher, legend, control panel and phone layout with Claude Code; presented the demo.</p>
+              </div>
+              <p class="stack-label">Project stack</p>
+              <ul class="chips">
+                <li>React</li><li>TypeScript</li><li>MapLibre GL</li><li>Python</li>
+              </ul>
+              <div class="links">
+                <a class="press small hud" href="https://yellow-desert-02401091e.4.azurestaticapps.net" target="_blank" rel="noopener" aria-describedby="p-lago"><span class="face">Live app</span><span class="br" aria-hidden="true"></span></a>
+                <a class="press small hud" href="https://github.com/BUILT-Illinois/built-to-last-nasa-space-apps-2026" target="_blank" rel="noopener" aria-describedby="p-lago"><span class="face">Code on GitHub</span><span class="br" aria-hidden="true"></span></a>
               </div>
             </div>
-          </article>
+          </div>
+        </article>
 
-          <article class="echo" id="typing-monkeys" aria-labelledby="p-monkeys">
-            <span class="ghost g3" aria-hidden="true"></span>
-            <span class="ghost g2" aria-hidden="true"></span>
-            <span class="ghost g1" aria-hidden="true"></span>
-            <!-- "tall" because this screenshot is a phone screen -->
-            <div class="card tall">
-              <figure class="shot crt shot-monkeys">
-                <img src="images/typing-monkeys.png" width="622" height="1111" loading="lazy" alt="Typing Monkeys app screen: a campus map above the Plan a walk panel with four walk goals">
-                <span class="layer tint-p" aria-hidden="true"></span>
-                <span class="layer tint-v" aria-hidden="true"></span>
-                <span class="slice s1" aria-hidden="true"></span>
-                <span class="slice s2" aria-hidden="true"></span>
-                <span class="slice s3" aria-hidden="true"></span>
-              </figure>
-              <div class="card-text">
-                <p class="kicker">CS 124 Honors team project</p>
-                <h3 id="p-monkeys">Typing Monkeys</h3>
-                <p class="what">Plans campus walks by goal (get there, burn calories, train, clear your mind).</p>
-                <p class="problem">For people who walk for a reason: instead of an A to B map, it helps you walk the way you want to walk.</p>
-                <div class="mypart">
-                  <span class="tag">My part</span>
-                  <p>UI research, wireframes, ran the theme vote, the 24-screen click-through set; built the map data (my Python extract script) and sent a 7-item bug list; on Dec 3 merged PRs #3 and #4 and shipped the sleeping-server fix (PR #6) with Claude Code.</p>
-                </div>
-                <p class="stack-label">Project stack</p>
-                <ul class="chips">
-                  <li>React</li><li>TypeScript</li><li>Mapbox</li><li>FastAPI</li>
-                </ul>
-                <div class="links">
-                  <a class="press small hud" href="https://typing-monkeys-routes.vercel.app" target="_blank" rel="noopener" aria-describedby="p-monkeys"><span class="face">Live app</span><span class="br" aria-hidden="true"></span></a>
-                </div>
+        <article class="echo" id="typing-monkeys" aria-labelledby="p-monkeys">
+          <span class="ghost g3" aria-hidden="true"></span>
+          <span class="ghost g2" aria-hidden="true"></span>
+          <span class="ghost g1" aria-hidden="true"></span>
+          <!-- "tall" because this screenshot is a phone screen -->
+          <div class="card tall">
+            <figure class="shot crt shot-monkeys">
+              <img src="images/typing-monkeys.png" width="622" height="1111" loading="lazy" alt="Typing Monkeys app screen: a campus map above the Plan a walk panel with four walk goals">
+              <span class="layer tint-p" aria-hidden="true"></span>
+              <span class="layer tint-v" aria-hidden="true"></span>
+              <span class="slice s1" aria-hidden="true"></span>
+              <span class="slice s2" aria-hidden="true"></span>
+              <span class="slice s3" aria-hidden="true"></span>
+            </figure>
+            <div class="card-text">
+              <p class="kicker">CS 124 Honors team project</p>
+              <h3 id="p-monkeys">Typing Monkeys</h3>
+              <p class="what">Plans campus walks by goal (get there, burn calories, train, clear your mind).</p>
+              <p class="problem">For people who walk for a reason: instead of an A to B map, it helps you walk the way you want to walk.</p>
+              <div class="mypart">
+                <span class="tag">My part</span>
+                <p>UI research, wireframes, ran the theme vote, the 24-screen click-through set; built the map data (my Python extract script) and sent a 7-item bug list; on Dec 3 merged PRs #3 and #4 and shipped the sleeping-server fix (PR #6) with Claude Code.</p>
+              </div>
+              <p class="stack-label">Project stack</p>
+              <ul class="chips">
+                <li>React</li><li>TypeScript</li><li>Mapbox</li><li>FastAPI</li>
+              </ul>
+              <div class="links">
+                <a class="press small hud" href="https://typing-monkeys-routes.vercel.app" target="_blank" rel="noopener" aria-describedby="p-monkeys"><span class="face">Live app</span><span class="br" aria-hidden="true"></span></a>
               </div>
             </div>
-          </article>
+          </div>
+        </article>
 
-          <article class="echo" id="study-desk" aria-labelledby="p-desk">
-            <span class="ghost g3" aria-hidden="true"></span>
-            <span class="ghost g2" aria-hidden="true"></span>
-            <span class="ghost g1" aria-hidden="true"></span>
-            <div class="card">
-              <figure class="shot crt shot-desk">
-                <img src="images/study-desk.jpg" width="1152" height="720" loading="lazy" alt="Study Desk with a Math 220 worksheet, a Claude chat panel and handwritten work in the notebook">
-                <span class="layer tint-p" aria-hidden="true"></span>
-                <span class="layer tint-v" aria-hidden="true"></span>
-                <span class="slice s1" aria-hidden="true"></span>
-                <span class="slice s2" aria-hidden="true"></span>
-                <span class="slice s3" aria-hidden="true"></span>
-              </figure>
-              <div class="card-text">
-                <p class="kicker">My CS 124 project</p>
-                <h3 id="p-desk">Study Desk</h3>
-                <p class="what">A study app with a notebook Claude can read, hint and quiz modes, and a honey oak desk look; built as a claude.ai artifact web app.</p>
-                <p class="problem">Puts my worksheets and notebook in one place where Claude sees the worksheet and my work as I write, so I can learn at my own pace with all the context it needs.</p>
-                <div class="mypart">
-                  <span class="tag">My part</span>
-                  <p>Chose the features and the look, set the finish-line checks, tested it with the pen; built it working with Claude Code.</p>
-                </div>
-                <p class="stack-label">Project stack</p>
-                <ul class="chips">
-                  <li>JavaScript</li><li>Canvas</li><li>Claude API</li><li>MCP</li>
-                </ul>
-                <div class="links">
-                  <a class="press small hud" href="https://youtu.be/SjX5TK_cEBk" target="_blank" rel="noopener" aria-describedby="p-desk"><span class="face">Watch demo (3:22)</span><span class="br" aria-hidden="true"></span></a>
-                </div>
+        <article class="echo" id="study-desk" aria-labelledby="p-desk">
+          <span class="ghost g3" aria-hidden="true"></span>
+          <span class="ghost g2" aria-hidden="true"></span>
+          <span class="ghost g1" aria-hidden="true"></span>
+          <div class="card">
+            <figure class="shot crt shot-desk">
+              <img src="images/study-desk.jpg" width="1152" height="720" loading="lazy" alt="Study Desk with a Math 220 worksheet, a Claude chat panel and handwritten work in the notebook">
+              <span class="layer tint-p" aria-hidden="true"></span>
+              <span class="layer tint-v" aria-hidden="true"></span>
+              <span class="slice s1" aria-hidden="true"></span>
+              <span class="slice s2" aria-hidden="true"></span>
+              <span class="slice s3" aria-hidden="true"></span>
+            </figure>
+            <div class="card-text">
+              <p class="kicker">My CS 124 project</p>
+              <h3 id="p-desk">Study Desk</h3>
+              <p class="what">A study app with a notebook Claude can read, hint and quiz modes, and a honey oak desk look; built as a claude.ai artifact web app.</p>
+              <p class="problem">Puts my worksheets and notebook in one place where Claude sees the worksheet and my work as I write, so I can learn at my own pace with all the context it needs.</p>
+              <div class="mypart">
+                <span class="tag">My part</span>
+                <p>Chose the features and the look, set the finish-line checks, tested it with the pen; built it working with Claude Code.</p>
+              </div>
+              <p class="stack-label">Project stack</p>
+              <ul class="chips">
+                <li>JavaScript</li><li>Canvas</li><li>Claude API</li><li>MCP</li>
+              </ul>
+              <div class="links">
+                <a class="press small hud" href="https://youtu.be/SjX5TK_cEBk" target="_blank" rel="noopener" aria-describedby="p-desk"><span class="face">Watch demo (3:22)</span><span class="br" aria-hidden="true"></span></a>
               </div>
             </div>
-          </article>
+          </div>
+        </article>
 
-        </div>
       </div>
     </div>
   </section>
@@ -502,10 +492,9 @@
   <div class="shard-div" aria-hidden="true"></div>
 
   <!-- ========== Contact ========== -->
-  <section class="section reveal" id="contact" aria-labelledby="contact-h">
+  <section class="section" id="contact" aria-labelledby="contact-h">
     <div class="wrap">
-      <!-- section header: decorative number, slash, heading, then a thin rule.
-           It sits outside .reveal-in, so the heading shows before the reveal runs. -->
+      <!-- section header: decorative number, slash, heading, then a thin rule. -->
       <div class="sec-head">
         <p class="sec-num" aria-hidden="true">04 // Contact</p>
         <div class="sec-title">
@@ -519,29 +508,27 @@
         </div>
       </div>
 
-      <div class="reveal-in">
-        <!-- K1: big chamfered tiles. Each tile is one link: a glyph, the label, and the real address or handle.
-             Email is the primary tile and gets its own full row on wider screens. -->
-        <div class="tiles">
-          <a class="tile primary" href="mailto:dsaria@illinois.edu">
-            <span class="tile-edge"><span class="tile-in">
-              <span class="glyph"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-mail"/></svg></span>
-              <span class="tile-txt"><span class="tile-label">Email me</span> <span class="tile-addr">dsaria@illinois.edu</span></span>
-            </span></span>
-          </a>
-          <a class="tile" href="https://github.com/solarias07" target="_blank" rel="noopener">
-            <span class="tile-edge"><span class="tile-in">
-              <span class="glyph"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-code"/></svg></span>
-              <span class="tile-txt"><span class="tile-label">GitHub</span> <span class="tile-addr">github.com/solarias07</span></span>
-            </span></span>
-          </a>
-          <a class="tile" href="https://www.linkedin.com/in/diego-arias-link/" target="_blank" rel="noopener">
-            <span class="tile-edge"><span class="tile-in">
-              <span class="glyph"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-card"/></svg></span>
-              <span class="tile-txt"><span class="tile-label">LinkedIn</span> <span class="tile-addr">linkedin.com/in/diego-arias-link</span></span>
-            </span></span>
-          </a>
-        </div>
+      <!-- K1: big chamfered tiles. Each tile is one link: a glyph, the label, and the real address or handle.
+           Email is the primary tile and gets its own full row on wider screens. -->
+      <div class="tiles">
+        <a class="tile primary" href="mailto:dsaria@illinois.edu">
+          <span class="tile-edge"><span class="tile-in">
+            <span class="glyph"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-mail"/></svg></span>
+            <span class="tile-txt"><span class="tile-label">Email me</span> <span class="tile-addr">dsaria@illinois.edu</span></span>
+          </span></span>
+        </a>
+        <a class="tile" href="https://github.com/solarias07" target="_blank" rel="noopener">
+          <span class="tile-edge"><span class="tile-in">
+            <span class="glyph"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-code"/></svg></span>
+            <span class="tile-txt"><span class="tile-label">GitHub</span> <span class="tile-addr">github.com/solarias07</span></span>
+          </span></span>
+        </a>
+        <a class="tile" href="https://www.linkedin.com/in/diego-arias-link/" target="_blank" rel="noopener">
+          <span class="tile-edge"><span class="tile-in">
+            <span class="glyph"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-card"/></svg></span>
+            <span class="tile-txt"><span class="tile-label">LinkedIn</span> <span class="tile-addr">linkedin.com/in/diego-arias-link</span></span>
+          </span></span>
+        </a>
       </div>
     </div>
   </section>

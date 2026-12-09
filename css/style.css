@@ -260,30 +260,8 @@ a { color: var(--lviolet); }
   background: linear-gradient(90deg, var(--violet), var(--line) 45%);
 }
 
-/* H: section reveal. js/main.js puts a .veil over a section's content while it waits below the
-   window, then slides its sheet (page-colored, spiky top edge) down and removes it. Only the
-   sheet moves (transform), so the content under it is never repainted while it plays.
-   overflow: hidden keeps the sliding sheet inside the content's box. The veil reaches a little past
-   the content on each side to cover card shadows.
-   No will-change on the sheet: it would keep a big extra layer alive for every section still waiting
-   below the window. The slide's own transform animation gets its layer only while it plays. */
-.reveal-in { position: relative; }
-.veil { position: absolute; inset: -8px -12px -24px; z-index: 5; overflow: hidden; pointer-events: none; }
-.veil-sheet { position: absolute; left: 0; right: 0; top: 0; background: var(--grain), var(--bg); }
-
-/* H: slash next to each heading. JS adds .armed (hidden) and then .open (it drops in). */
-.slash { flex: none; width: 18px; height: 56px; transform-origin: top; }
-.armed .slash { transform: scaleY(0); }
-.armed.open .slash { animation: drop .28s cubic-bezier(.2, .9, .2, 1) forwards; }
-/* When the drop ends, JS adds .settled: the animation is removed and the slash just sits in place.
-   A finished "forwards" animation would keep the browser treating it as moving, which splits the
-   rest of the page into extra layers (see the echo note under Projects). */
-.armed.settled .slash { animation: none; transform: none; }
-@keyframes drop {
-  0% { transform: scaleY(0); }
-  70% { transform: scaleY(1.04) translateX(2px); }
-  100% { transform: scaleY(1); }
-}
+/* slash next to each heading */
+.slash { flex: none; width: 18px; height: 56px; }
 
 /* Heading glitch-in: each section h2 flickers in once when it scrolls into view.
    JS adds two copies of the heading text (.gl spans, hidden from screen readers): one pink, one violet.
@@ -973,7 +951,6 @@ a { color: var(--lviolet); }
   }
   .crt .layer, .crt .slice { display: none; }    /* no glitch, only still scanlines */
   .press:hover, .press:active { transform: none; } /* shadow still shrinks, button doesn't travel */
-  .armed .slash { transform: none; }               /* slash shown in place */
   .sec-head h2 .gl { display: none; }             /* headings: no glitch copies */
   .about-photo:hover .split { display: none; }     /* photo: no RGB split, frame and shadow stay */
 }

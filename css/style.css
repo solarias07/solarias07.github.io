@@ -420,6 +420,17 @@ a { color: var(--lviolet); }
   .kicker { font-size: .7rem; letter-spacing: .02em; }
 }
 
+/* ---------- Grain and scanlines over the whole page ---------- */
+/* Decoration only: a still layer at 4% opacity on top of everything. pointer-events: none lets
+   every click and tap go through it. The grain is a tiny SVG noise image written inside the CSS. */
+body::after {
+  content: ""; position: fixed; inset: 0; z-index: 100;
+  pointer-events: none; opacity: .04;
+  background:
+    repeating-linear-gradient(0deg, #FFFFFF 0 1px, transparent 1px 3px),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
 /* ---------- Reduced motion: every animation off, content shown at once ---------- */
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }

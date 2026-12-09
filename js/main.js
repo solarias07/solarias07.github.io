@@ -103,7 +103,8 @@
   var W = 0, H = 0, shards = [], narrow = false;
   var pointer = { x: 0, y: 0, on: false };
   var heroVisible = false, fieldRaf = 0, assembled = false;
-  var COLORS = ["#FF2E63", "#FF2E63", "#FF2E63", "#8B5CF6", "#7C4DFF", "#A78BFA"];
+  // mostly pink, then violets, and one in seven green
+  var COLORS = ["#FF2E63", "#FF2E63", "#FF2E63", "#8B5CF6", "#7C4DFF", "#A78BFA", "#39FF88"];
 
   // Reaction settings. The demo used PUSH 2.2, PULL 0.02, DAMP 0.86;
   // a stronger push and less friction make the shards react right away.
@@ -204,8 +205,8 @@
     shards.forEach(function (s) {
       ctx.save();
       ctx.translate(s.x, s.y); ctx.rotate(s.r);
-      // violet offset copy behind pink shards, like an edge glow
-      if (s.color === "#FF2E63") { poly(s.pts, 2.5, 2.5); ctx.fillStyle = "#7C4DFF"; ctx.fill(); }
+      // violet offset copy behind pink and green shards, like an edge glow
+      if (s.color === "#FF2E63" || s.color === "#39FF88") { poly(s.pts, 2.5, 2.5); ctx.fillStyle = "#7C4DFF"; ctx.fill(); }
       poly(s.pts, 0, 0); ctx.fillStyle = s.color; ctx.fill();
       ctx.restore();
     });

@@ -103,34 +103,49 @@ a { color: var(--lviolet); }
 .readout[hidden] { display: none; }
 
 /* ---------- D. HUD corner brackets (links only) ---------- */
-/* The .br span draws four corner marks with gradients; they snap inward on hover or focus. */
+/* The .br span holds two empty spans; their ::before and ::after are the four corner marks.
+   The .br box sits where the marks rest on hover. --ox and --oy say how far each mark sits
+   outside that spot (sideways and up or down): 0 on hover, a little out for keyboard focus,
+   further out (and invisible) at rest. The marks move with transform, so the snap inward on
+   hover or focus never makes the browser redo the layout. */
 .hud { position: relative; }
 .hud .br {
   --c: var(--pink); --l: 9px; --w: 2px;
-  position: absolute; inset: -12px;
+  --ox: 7px; --oy: 7px;
+  position: absolute; inset: -5px;
   pointer-events: none; opacity: 0;
-  transition: inset .18s cubic-bezier(.3, 1.4, .5, 1), opacity .12s;
-  background:
-    linear-gradient(var(--c), var(--c)) top left / var(--l) var(--w),
-    linear-gradient(var(--c), var(--c)) top left / var(--w) var(--l),
-    linear-gradient(var(--c), var(--c)) top right / var(--l) var(--w),
-    linear-gradient(var(--c), var(--c)) top right / var(--w) var(--l),
-    linear-gradient(var(--c), var(--c)) bottom left / var(--l) var(--w),
-    linear-gradient(var(--c), var(--c)) bottom left / var(--w) var(--l),
-    linear-gradient(var(--c), var(--c)) bottom right / var(--l) var(--w),
-    linear-gradient(var(--c), var(--c)) bottom right / var(--w) var(--l);
-  background-repeat: no-repeat;
+  transition: opacity .12s;
 }
+.hud .br > span::before, .hud .br > span::after {
+  content: ""; position: absolute; width: var(--l); height: var(--l);
+  background: linear-gradient(var(--c), var(--c)), linear-gradient(var(--c), var(--c));
+  background-size: var(--l) var(--w), var(--w) var(--l);
+  background-repeat: no-repeat;
+  transition: transform .18s cubic-bezier(.3, 1.4, .5, 1);
+}
+/* the four corners: each one moves out along its own diagonal */
+.hud .br > span:first-child::before { top: 0; left: 0; background-position: left top; transform: translate(calc(var(--ox) * -1), calc(var(--oy) * -1)); }
+.hud .br > span:first-child::after { top: 0; right: 0; background-position: right top; transform: translate(var(--ox), calc(var(--oy) * -1)); }
+.hud .br > span:last-child::before { bottom: 0; left: 0; background-position: left bottom; transform: translate(calc(var(--ox) * -1), var(--oy)); }
+.hud .br > span:last-child::after { bottom: 0; right: 0; background-position: right bottom; transform: translate(var(--ox), var(--oy)); }
 /* keyboard focus: brackets sit just outside the focus outline */
-.hud:focus-visible .br { inset: -9px; opacity: 1; }
+.hud:focus-visible .br { --ox: 4px; --oy: 4px; opacity: 1; }
 /* hover only on devices that really hover, so taps on a phone don't leave them stuck */
 @media (hover: hover) {
-  .hud:hover .br { inset: -5px; opacity: 1; }
+  .hud:hover .br { --ox: 0px; --oy: 0px; opacity: 1; }
 }
-.nav ul .hud .br { inset: -2px 4px; }
-.nav ul .hud:focus-visible .br { inset: 2px 0; }
+/* nav links: the marks rest 6px in from the top and bottom and 2px in from the sides on hover */
+.nav ul .hud .br { inset: 6px 2px; --ox: -2px; --oy: 8px; }
+.nav ul .hud:focus-visible .br { --ox: 2px; --oy: 4px; }
 @media (hover: hover) {
-  .nav ul .hud:hover .br { inset: 6px 2px; }
+  .nav ul .hud:hover .br { --ox: 0px; --oy: 0px; }
+}
+
+/* ---------- No hover effects mid-scroll ---------- */
+/* js/main.js puts "scrolling" on <html> while the page scrolls (until 150ms after it stops).
+   Then the mouse can't start a hover on anything sliding under it. The nav stays live. */
+@media (hover: hover) {
+  .scrolling main, .scrolling .footer { pointer-events: none; }
 }
 
 /* ---------- J. Press-into-shadow buttons ---------- */

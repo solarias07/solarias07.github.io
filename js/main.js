@@ -1615,6 +1615,20 @@ var TRANSITION_T1 = (function () {
   updateBar();
 
 
+  // ---------- No hover effects mid-scroll ----------
+  // While the page scrolls, cards slide under a still mouse and would set off their hover effects
+  // (echo copies, CRT glitch, corner brackets) one after another. So <html> gets the class
+  // "scrolling" while scroll events keep coming, and CSS turns off pointer events on the page
+  // content until 150 ms after the last one. Keyboard focus isn't affected.
+  var root = document.documentElement;
+  var scrollEnd = 0; // the one timer that removes the class
+  window.addEventListener("scroll", function () {
+    if (!scrollEnd) root.classList.add("scrolling");
+    clearTimeout(scrollEnd);
+    scrollEnd = setTimeout(function () { scrollEnd = 0; root.classList.remove("scrolling"); }, 150);
+  }, { passive: true });
+
+
   // ---------- HUD nav readout ----------
   // As you scroll, the nav link for the section you're in gets aria-current (CSS lights it up),
   // and the readout next to the name shows its number and name, like "02/04 SKILLS".

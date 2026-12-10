@@ -5,8 +5,8 @@
 // Every effect checks for reduced motion first and, if it's on, shows the finished state at once.
 
 /* ======================================================================
-   SHARD KIT v1. Besides the shapes, it hands out pointsAttr (last
-   line), because the T1 transition draws plain shard outlines in SVG.
+   SHARD KIT v1. Besides the shapes, it hands out speckPattern (last
+   line), because the T1 transition paints the divider's grain on canvas.
 
    Every shard on the page (hero field, dividers, section transition,
    cursor, card panels) is one of these six shapes, drawn by one rule.
@@ -158,7 +158,7 @@ var SHARD_KIT = (function () {
   return {
     SHAPES: SHAPES, COLORS: COLORS, SPECK_FROM: SPECK_FROM, edgeOffset: edgeOffset,
     rng: rng, toPage: toPage, svgDefs: svgDefs, svg: svg, trace: trace, draw: draw,
-    pointsAttr: pointsAttr // added for the T1 transition
+    speckPattern: speckPattern // added for the T1 transition
   };
 })();
 /* ======================= end of SHARD KIT ======================= */
@@ -905,17 +905,14 @@ var DIVIDER_D1 = (function () {
   }
 
   function pts(list) { return list.map(function (p) { return p[0].toFixed(1) + "," + p[1].toFixed(1); }).join(" "); }
-  // the blade and its slivers, without the light core (T1 reuses this for its last frames)
-  function art(D, id) {
+  function svg(D, id) {
     var b = pts(D.body);
-    return '  <polygon fill="' + K.COLORS.edge + '" transform="translate(' + D.off + " " + D.off + ')" points="' + b + '"/>\n' +
+    return '<svg width="' + D.W + '" height="' + D.H + '" viewBox="0 0 ' + D.W + " " + D.H +
+      '" aria-hidden="true" focusable="false">\n  <defs>' + K.svgDefs(id) + "</defs>\n" +
+      '  <polygon fill="' + K.COLORS.edge + '" transform="translate(' + D.off + " " + D.off + ')" points="' + b + '"/>\n' +
       '  <polygon fill="' + K.COLORS.body + '" points="' + b + '"/>\n' +
       '  <polygon fill="url(#' + id + ')" opacity="' + D.grain + '" points="' + b + '"/>\n' +
-      D.slivers.map(function (sl) { return "  " + K.svg(sl, id); }).join("\n") + "\n";
-  }
-  function svg(D, id) {
-    return '<svg width="' + D.W + '" height="' + D.H + '" viewBox="0 0 ' + D.W + " " + D.H +
-      '" aria-hidden="true" focusable="false">\n  <defs>' + K.svgDefs(id) + "</defs>\n" + art(D, id) +
+      D.slivers.map(function (sl) { return "  " + K.svg(sl, id); }).join("\n") + "\n" +
       '  <rect fill="#EDEAF5" x="' + D.core.x0.toFixed(1) + '" y="' + D.core.y.toFixed(2) + '" width="' + (D.core.x1 - D.core.x0).toFixed(1) + '" height="' + D.core.h + '"/>\n</svg>';
   }
 
@@ -938,7 +935,7 @@ var DIVIDER_D1 = (function () {
     }).observe(slot);
   }
 
-  return { build: build, svg: svg, art: art, pts: pts, mount: mount };
+  return { build: build, svg: svg, mount: mount };
 })();
 /* ======================= end of DIVIDER D1 ======================= */
 
@@ -960,28 +957,43 @@ var DIVIDER_D1 = (function () {
         hairline. Green flicks and short scan bars pop along the way.
      4. Two glitch frames, then the clean D1 while its light core runs
         out from the middle. The last frame is exactly the SVG divider.
-
-   How it's drawn: a second SVG laid over the box, made once when the
-   slice starts and removed when it ends. Every piece, sliver, flick and
-   bar is one SVG shape already sitting at its finished place; each frame
-   only changes its transform, opacity and display. (It used to paint a
-   new canvas for every divider, which could crash some graphics cards.)
    ====================================================================== */
 var TRANSITION_T1 = (function () {
   "use strict";
-  var K = SHARD_KIT, NS = "http://www.w3.org/2000/svg";
+  var K = SHARD_KIT;
   var C = { white: "#EDEAF5", lvio: "#A78BFA", green: "#39FF88", pink: "#FF2E63", vio: "#7C4DFF" };
   var PADY = 40;    // room above and below the divider for pieces in flight
   var BLADE = 260;  // ms for the streak to cross
-  var uid = 0;      // gives each overlay's ids their own name
 
   function lerp(a, b, t) { return a + (b - a) * t; }
   function clamp(t) { return t < 0 ? 0 : t > 1 ? 1 : t; }
   function outBack(t, s) { t = clamp(t); var u = t - 1; return 1 + (s + 1) * u * u * u + s * u * u; }
   function outCubic(t) { t = clamp(t); var u = 1 - t; return 1 - u * u * u; }
   function shardPts(s) { return K.SHAPES[s.shape].pts; }
-  function f2(v) { return v.toFixed(2); }
-  function deg(rad) { return (rad * 180 / Math.PI).toFixed(2); } // SVG turns in degrees
+
+  function pathPoly(ctx, list, ox, oy) {
+    ctx.beginPath();
+    list.forEach(function (p, i) { if (i) ctx.lineTo(p[0] + ox, p[1] + oy); else ctx.moveTo(p[0] + ox, p[1] + oy); });
+    ctx.closePath();
+  }
+  // one cut piece at its current place, turn and stretch (the offset stays in screen space)
+  function pathPiece(ctx, p, st, ox, oy) {
+    ctx.save();
+    ctx.translate(p.cx + st.dx + ox, p.cy + st.dy + oy);
+    ctx.rotate(st.r); ctx.scale(st.sx, st.sy);
+    pathPoly(ctx, p.local, 0, 0);
+    ctx.restore();
+  }
+  // a thin pointed sliver (the streak's head and the green flicks)
+  function needle(ctx, x, y, len, th, ang, color, alpha) {
+    if (alpha <= 0) return;
+    ctx.save(); ctx.globalAlpha = Math.min(1, alpha);
+    ctx.translate(x, y); ctx.rotate(ang);
+    ctx.beginPath();
+    ctx.moveTo(-len / 2, 0); ctx.lineTo(len * 0.18, -th / 2); ctx.lineTo(len / 2, 0); ctx.lineTo(-len * 0.05, th / 2);
+    ctx.closePath(); ctx.fillStyle = color; ctx.fill();
+    ctx.restore();
+  }
 
   // the y of a polyline at x, and the part of it between xa and xb
   function yAt(line, x) {
@@ -1000,7 +1012,7 @@ var TRANSITION_T1 = (function () {
     out.push([xb, yAt(line, xb)]);
     return out;
   }
-  // cuts the blade into pieces with slanted cuts. poly: the piece's outline in place; cx, cy: its middle
+  // cuts the blade into pieces with slanted cuts
   function cutBody(D, r, minW, maxW) {
     var a = D.ends[0], z = D.ends[1], start = Math.max(a[0], a[1]), end = Math.min(z[0], z[1]);
     var cuts = [], x = start;
@@ -1022,9 +1034,32 @@ var TRANSITION_T1 = (function () {
       var poly = slice(D.top, A[0], B[0]).concat(slice(D.bot, A[1], B[1]).reverse());
       var cx = 0, cy = 0;
       poly.forEach(function (p) { cx += p[0]; cy += p[1]; });
-      pieces.push({ cx: cx / poly.length, cy: cy / poly.length, poly: poly });
+      cx /= poly.length; cy /= poly.length;
+      pieces.push({ cx: cx, cy: cy, local: poly.map(function (p) { return [p[0] - cx, p[1] - cy]; }) });
     }
     return pieces;
+  }
+
+  // the finished divider on canvas, matching the SVG; dx shifts it, rgb adds green and violet copies
+  function drawDivider(ctx, D, dx, rgb, core, glint) {
+    var m = { dx: dx, dy: 0, dr: 0, sx: 1, sy: 1 };
+    if (rgb) {
+      [[C.green, 1], [C.lvio, -1]].forEach(function (c) {
+        ctx.fillStyle = c[0];
+        pathPoly(ctx, D.body, dx + rgb[0] * c[1], rgb[1] * c[1]); ctx.fill();
+        D.slivers.forEach(function (s) { K.trace(ctx, s, shardPts(s), rgb[0] * c[1], rgb[1] * c[1], m); ctx.fill(); });
+      });
+    }
+    ctx.fillStyle = C.vio; pathPoly(ctx, D.body, dx + D.off, D.off); ctx.fill();
+    ctx.fillStyle = C.pink; pathPoly(ctx, D.body, dx, 0); ctx.fill();
+    ctx.save(); ctx.globalAlpha = D.grain; ctx.fillStyle = K.speckPattern(ctx); ctx.fill(); ctx.restore();
+    D.slivers.forEach(function (s) { K.draw(ctx, s, m); });
+    if (core > 0) {
+      var c = (D.core.x0 + D.core.x1) / 2, half = (D.core.x1 - D.core.x0) / 2 * core;
+      ctx.fillStyle = C.white;
+      ctx.fillRect(c - half + dx, D.core.y, half * 2, D.core.h);
+      if (glint) { ctx.fillRect(c - half - 8 + dx, D.core.y - 1, 14, D.core.h + 2); ctx.fillRect(c + half - 6 + dx, D.core.y - 1, 14, D.core.h + 2); }
+    }
   }
 
   // how far along its flight a piece is: null before it's born
@@ -1069,204 +1104,100 @@ var TRANSITION_T1 = (function () {
     return P;
   }
 
-  // ----- the overlay: every shape made once, at its finished place -----
-  // one SVG element with its attributes, added to parent
-  function make(tag, attrs, parent) {
-    var e = document.createElementNS(NS, tag);
-    for (var k in attrs) e.setAttribute(k, attrs[k]);
-    if (parent) parent.appendChild(e);
-    return e;
-  }
-  // the outline of a thin pointed sliver (the streak's head and the green flicks), centred on 0, 0
-  function needlePts(len, th) { return DIVIDER_D1.pts([[-len / 2, 0], [len * 0.18, -th / 2], [len / 2, 0], [-len * 0.05, th / 2]]); }
-
-  function build(P) {
-    var D = P.D, W = D.W, h = D.H + PADY * 2, mid = D.MID, id = "t1-" + (++uid);
-    var svg = make("svg", { "class": "t1", width: W, height: h, viewBox: "0 " + -PADY + " " + W + " " + h, "aria-hidden": "true", focusable: "false" });
-    var body = DIVIDER_D1.pts(D.body), ys = [-PADY, mid - 3, mid + 2, D.H + PADY];
-    // In <defs>: the grain, the streak's pink trail, the finished divider (#id-fin, the same drawing as
-    // the real one minus its core), its plain outline (#id-sil, for the glitch frames' colored copies),
-    // and three bands the glitch frames are cut into.
-    svg.innerHTML = "<defs>" + K.svgDefs(id + "-grain") +
-      '<linearGradient id="' + id + '-trail"><stop offset="0" stop-color="' + C.pink + '" stop-opacity="0"/><stop offset="1" stop-color="' + C.pink + '"/></linearGradient>' +
-      '<g id="' + id + '-fin">' + DIVIDER_D1.art(D, id + "-grain") + "</g>" +
-      '<g id="' + id + '-sil"><polygon points="' + body + '"/>' +
-      D.slivers.map(function (s) { return '<polygon points="' + K.pointsAttr(s, shardPts(s)) + '"/>'; }).join("") + "</g>" +
-      [0, 1, 2].map(function (i) {
-        return '<clipPath id="' + id + "-band" + i + '"><rect x="-20" y="' + ys[i] + '" width="' + (W + 40) + '" height="' + (ys[i + 1] - ys[i]) + '"/></clipPath>';
-      }).join("") + "</defs>";
-
-    var R = { svg: svg }, hidden = { display: "none" };
-    R.live = make("g", {}, svg); // everything in flight; hidden once all has locked
-
-    // blade pieces, in four layers like the finished drawing: violet edges, lock flickers,
-    // pink faces with grain, white hairlines
-    var edges = make("g", { fill: C.vio }, R.live), flickers = make("g", {}, R.live);
-    var faces = make("g", {}, R.live), hairs = make("g", { fill: "none", stroke: C.white, "stroke-width": 1, opacity: 0.85 }, R.live);
-    P.pieces.forEach(function (p) {
-      var pts = DIVIDER_D1.pts(p.poly);
-      p.edge = make("polygon", { points: pts, display: "none" }, edges);
-      p.flicker = make("polygon", { points: pts, display: "none" }, flickers);
-      p.face = make("polygon", { points: pts, fill: C.pink, display: "none" }, faces);
-      p.grain = make("polygon", { points: pts, fill: "url(#" + id + "-grain)", display: "none" }, faces);
-      // non-scaling-stroke keeps the hairline 1px wide however the piece is stretched
-      p.hair = make("polygon", { points: pts, "vector-effect": "non-scaling-stroke", display: "none" }, hairs);
-    });
-
-    // kit slivers: each one whole (flicker, edge, body, grain, inlay, hairline) before the next
-    P.slivers.forEach(function (p) {
-      var s = p.s, list = K.pointsAttr(s, shardPts(s));
-      p.g = make("g", hidden, R.live);
-      p.flicker = make("polygon", { points: list, display: "none" }, p.g);
-      p.edge = make("polygon", { points: list, fill: K.COLORS.edge }, p.g);
-      p.body = make("g", {}, p.g); // body, grain and inlay move together
-      make("polygon", { points: list, fill: K.COLORS.body }, p.body);
-      if (s.len >= K.SPECK_FROM) make("polygon", { points: list, fill: "url(#" + id + "-grain)" }, p.body);
-      if (s.inlay) make("polygon", { points: K.pointsAttr(s, K.SHAPES[s.shape].inlay), fill: K.COLORS.inlay }, p.body);
-      p.hair = make("polygon", { points: list, fill: "none", stroke: C.white, "stroke-width": 1, "vector-effect": "non-scaling-stroke", display: "none" }, p.g);
-    });
-
-    P.flicks.forEach(function (f) { f.el = make("polygon", { points: needlePts(f.len, 2.4), fill: C.green, display: "none" }, R.live); });
-    P.bars.forEach(function (b) { b.el = make("rect", { y: f2(b.y), width: f2(b.w), height: b.h, fill: b.color, opacity: 0.9, display: "none" }, R.live); });
-
-    // the streak: a light point with a pink trail over a violet line, moved along by its group
-    R.streak = make("g", hidden, R.live);
-    make("rect", { x: -200, y: mid + 1, width: 200, height: 2, fill: C.vio, "fill-opacity": 0.9 }, R.streak);
-    make("rect", { x: -240, y: mid - 1, width: 240, height: 3, fill: "url(#" + id + "-trail)" }, R.streak);
-    R.head = make("polygon", { points: needlePts(80, 3.5), fill: C.white, transform: "translate(-20 " + mid + ")" }, R.streak);
-
-    // two glitch frames: the finished divider in three bands, each band shifted sideways,
-    // over a green and a violet copy of its outline
-    R.glitch = [{ dx: [-6, 4, -2], rgb: [-4, -2] }, { dx: [3, -3, 1], rgb: [2, 1] }].map(function (k) {
-      var g = make("g", hidden, svg);
-      k.dx.forEach(function (dx, i) {
-        var band = make("g", { "clip-path": "url(#" + id + "-band" + i + ")" }, g);
-        make("use", { href: "#" + id + "-sil", fill: C.green, transform: "translate(" + (dx + k.rgb[0]) + " " + k.rgb[1] + ")" }, band);
-        make("use", { href: "#" + id + "-sil", fill: C.lvio, transform: "translate(" + (dx - k.rgb[0]) + " " + -k.rgb[1] + ")" }, band);
-        make("use", { href: "#" + id + "-fin", transform: "translate(" + dx + " 0)" }, band);
-      });
-      return g;
-    });
-
-    // the end: the clean divider while its core runs out from the middle, with a glint at each end
-    R.end = make("g", hidden, svg);
-    make("use", { href: "#" + id + "-fin" }, R.end);
-    R.core = make("rect", { y: D.core.y.toFixed(2), height: D.core.h, fill: C.white }, R.end);
-    R.glints = make("g", { fill: C.white }, R.end);
-    R.glintL = make("rect", { y: D.core.y - 1, width: 14, height: D.core.h + 2 }, R.glints);
-    R.glintR = make("rect", { y: D.core.y - 1, width: 14, height: D.core.h + 2 }, R.glints);
-    return R;
-  }
-
-  // set an attribute only when its value changes, so pieces that have landed cost nothing
-  function set(e, name, value) {
-    var key = "t1" + name;
-    if (e[key] === value) return;
-    e[key] = value;
-    e.setAttribute(name, value);
-  }
-  function show(e, on) { set(e, "display", on ? "inline" : "none"); }
-
   // ----- one frame at T ms; returns true once finished -----
-  function frame(R, P, T) {
+  function frame(ctx, P, T) {
     var D = P.D, W = D.W, mid = D.MID;
     if (T >= P.lockT) { // two glitch frames, then the clean divider while its core runs out from the middle
       var u = T - P.lockT, c = clamp((u - 50) / 150);
-      show(R.live, false);
-      show(R.glitch[0], u < 40);
-      show(R.glitch[1], u >= 40 && u < 80);
-      show(R.end, u >= 80);
-      if (u >= 80) {
-        var cx = (D.core.x0 + D.core.x1) / 2, half = (D.core.x1 - D.core.x0) / 2 * outCubic(c);
-        set(R.core, "x", f2(cx - half)); set(R.core, "width", f2(half * 2));
-        show(R.glints, c < 1);
-        set(R.glintL, "x", f2(cx - half - 8)); set(R.glintR, "x", f2(cx + half - 6));
-      }
+      if (u < 80) {
+        var k = u < 40 ? 0 : 1, ys = [-PADY, mid - 3, mid + 2, D.H + PADY];
+        var dxs = k ? [3, -3, 1] : [-6, 4, -2], rgb = k ? [2, 1] : [-4, -2];
+        for (var i = 0; i < 3; i++) {
+          ctx.save(); ctx.beginPath(); ctx.rect(-20, ys[i], W + 40, ys[i + 1] - ys[i]); ctx.clip();
+          drawDivider(ctx, D, dxs[i], rgb, 0, false);
+          ctx.restore();
+        }
+      } else drawDivider(ctx, D, 0, null, outCubic(c), c < 1);
       return u >= 200;
     }
-
-    // blade pieces. A piece is drawn at its finished place, so its transform says: move the
-    // middle (cx, cy) to where it is now, turn and stretch it there. Offsets (the violet edge,
-    // the flicker) are added in screen space, as before.
-    P.pieces.forEach(function (p) {
-      var st = fly(p, T), age = T - (p.delay + p.dur);
-      [p.edge, p.face, p.grain].forEach(function (e) { show(e, !!st); });
-      show(p.flicker, st && age >= 0 && age < 72);
-      show(p.hair, st && age >= 0 && age < 36);
-      if (!st) return;
-      var turn = " rotate(" + deg(st.r) + ") scale(" + f2(st.sx) + " " + f2(st.sy) + ") translate(" + f2(-p.cx) + " " + f2(-p.cy) + ")";
-      function at(ox, oy) { return "translate(" + f2(p.cx + st.dx + ox) + " " + f2(p.cy + st.dy + oy) + ")" + turn; }
-      set(p.edge, "transform", at(D.off, D.off)); set(p.edge, "opacity", f2(st.a));
-      set(p.face, "transform", at(0, 0)); set(p.face, "opacity", f2(st.a));
-      set(p.grain, "transform", at(0, 0)); set(p.grain, "opacity", f2(st.a * D.grain));
-      set(p.hair, "transform", at(0, 0));
-      if (age >= 0 && age < 72) {
-        var early = age < 36; // green and up-left first, then violet and down-right
-        set(p.flicker, "fill", early ? C.green : C.lvio);
-        set(p.flicker, "transform", at(early ? -3 : 3, early ? -1 : 1));
-      }
+    // blade pieces: violet edges, then lock flickers, then pink faces, then hairlines
+    var sts = P.pieces.map(function (p) { return fly(p, T); });
+    P.pieces.forEach(function (p, i) {
+      if (!sts[i]) return;
+      ctx.globalAlpha = sts[i].a; ctx.fillStyle = C.vio; pathPiece(ctx, p, sts[i], D.off, D.off); ctx.fill();
     });
-
-    // kit slivers, with the same lock flicker. A sliver's turn and stretch happen along its own
-    // length, so its transform turns it back to level first (rotate by -ang) and then forward again.
+    P.pieces.forEach(function (p, i) {
+      var age = T - (p.delay + p.dur);
+      if (!sts[i] || age < 0 || age >= 72) return;
+      ctx.globalAlpha = 1; ctx.fillStyle = age < 36 ? C.green : C.lvio;
+      pathPiece(ctx, p, sts[i], age < 36 ? -3 : 3, age < 36 ? -1 : 1); ctx.fill();
+    });
+    P.pieces.forEach(function (p, i) {
+      if (!sts[i]) return;
+      ctx.globalAlpha = sts[i].a; ctx.fillStyle = C.pink; pathPiece(ctx, p, sts[i], 0, 0); ctx.fill();
+      ctx.globalAlpha = sts[i].a * D.grain; ctx.fillStyle = K.speckPattern(ctx); ctx.fill();
+    });
+    P.pieces.forEach(function (p, i) {
+      var age = T - (p.delay + p.dur);
+      if (!sts[i] || age < 0 || age >= 36) return;
+      ctx.globalAlpha = 0.85; ctx.strokeStyle = C.white; ctx.lineWidth = 1;
+      pathPiece(ctx, p, sts[i], 0, 0); ctx.stroke();
+    });
+    ctx.globalAlpha = 1;
+    // kit slivers, with the same lock flicker
     P.slivers.forEach(function (p) {
-      var st = fly(p, T), s = p.s, age = T - (p.delay + p.dur);
-      show(p.g, !!st);
+      var st = fly(p, T);
       if (!st) return;
-      var turn = " rotate(" + deg(s.ang + st.r) + ") scale(" + f2(st.sx) + " " + f2(st.sy) + ") rotate(" + deg(-s.ang) + ") translate(" + f2(-s.x) + " " + f2(-s.y) + ")";
-      function at(ox, oy) { return "translate(" + f2(s.x + st.dx + ox) + " " + f2(s.y + st.dy + oy) + ")" + turn; }
-      var off = K.edgeOffset(s.len);
-      set(p.g, "opacity", f2(st.a));
-      set(p.edge, "transform", at(off, off));
-      set(p.body, "transform", at(0, 0));
-      set(p.hair, "transform", at(0, 0));
-      show(p.flicker, age >= 0 && age < 72);
-      show(p.hair, age >= 0 && age < 36);
+      var m = { dx: st.dx, dy: st.dy, dr: st.r, sx: st.sx, sy: st.sy }, age = T - (p.delay + p.dur), list = shardPts(p.s);
+      ctx.save(); ctx.globalAlpha = st.a;
       if (age >= 0 && age < 72) {
-        var early = age < 36;
-        set(p.flicker, "fill", early ? C.green : C.lvio);
-        set(p.flicker, "transform", at(early ? -3 : 3, early ? -1 : 1));
+        K.trace(ctx, p.s, list, age < 36 ? -3 : 3, age < 36 ? -1 : 1, m);
+        ctx.fillStyle = age < 36 ? C.green : C.lvio; ctx.fill();
       }
+      K.draw(ctx, p.s, m);
+      if (age >= 0 && age < 36) { K.trace(ctx, p.s, list, 0, 0, m); ctx.strokeStyle = C.white; ctx.lineWidth = 1; ctx.stroke(); }
+      ctx.restore();
     });
-
     P.flicks.forEach(function (f) {
       var t = (T - f.t0) / 300;
-      show(f.el, t >= 0 && t <= 1);
       if (t < 0 || t > 1) return;
       var d = f.dist * outCubic(t), a = -f.up * f.ang;
-      set(f.el, "transform", "translate(" + f2(f.x + Math.cos(a) * d) + " " + f2(mid + Math.sin(a) * d) + ") rotate(" + deg(a) + ")");
-      set(f.el, "opacity", f2(t < 0.5 ? 1 : 1 - (t - 0.5) / 0.5));
+      needle(ctx, f.x + Math.cos(a) * d, mid + Math.sin(a) * d, f.len, 2.4, a, C.green, t < 0.5 ? 1 : 1 - (t - 0.5) / 0.5);
     });
     P.bars.forEach(function (b) {
       var t = (T - b.t0) / b.dur;
-      show(b.el, t >= 0 && t <= 1);
-      set(b.el, "x", f2(t < 0.5 ? b.xa : b.xb));
+      if (t < 0 || t > 1) return;
+      ctx.globalAlpha = 0.9; ctx.fillStyle = b.color;
+      ctx.fillRect(t < 0.5 ? b.xa : b.xb, b.y, b.w, b.h);
+      ctx.globalAlpha = 1;
     });
-
-    // the streak
+    // the streak: a light point with a pink trail over a violet line
     var bt = T / BLADE;
-    show(R.streak, bt < 1.35);
     if (bt < 1.35) {
-      var hx = -60 + (W + 120) * outCubic(bt);
-      set(R.streak, "transform", "translate(" + f2(hx) + " 0)");
-      set(R.streak, "opacity", f2(bt < 1 ? 1 : 1 - (bt - 1) / 0.35));
-      show(R.head, bt < 1);
+      var hx = -60 + (W + 120) * outCubic(bt), fade = bt < 1 ? 1 : 1 - (bt - 1) / 0.35;
+      var grad = ctx.createLinearGradient(hx - 240, 0, hx, 0);
+      grad.addColorStop(0, "rgba(255,46,99,0)"); grad.addColorStop(1, "rgba(255,46,99,1)");
+      ctx.save(); ctx.globalAlpha = fade;
+      ctx.fillStyle = "rgba(124,77,255,.9)"; ctx.fillRect(hx - 200, mid + 1, 200, 2);
+      ctx.fillStyle = grad; ctx.fillRect(hx - 240, mid - 1, 240, 3);
+      ctx.restore();
+      if (bt < 1) needle(ctx, hx - 20, mid, 80, 3.5, 0, C.white, 1);
     }
     return false;
   }
 
   // ----- player: plays once over one divider box as it scrolls in -----
   // The SVG divider in the box is always the real one. While T1 waits (.armed) and plays
-  // (.playing) the real SVG is hidden and the overlay lies on top; finish() removes the overlay
-  // and shows the real SVG again. The last frame matches it, so the swap can't be seen.
-  // finish() runs when the play ends, and also from a backup timer, so no overlay can
+  // (.playing) the SVG is hidden and a canvas lies on top; finish() removes the canvas and
+  // shows the SVG again. The last frame matches the SVG, so the swap can't be seen.
+  // finish() runs when the play ends, and also from a backup timer, so no canvas can
   // stay stuck (say the tab was hidden mid-play and the frames stopped).
   function create(o) {
     var slot = o.slot;
     var isReduced = o.isReduced || function () { return window.matchMedia("(prefers-reduced-motion: reduce)").matches; };
-    var state = "armed", art = null, raf = 0, timer = 0;
+    var state = "armed", canvas = null, raf = 0, timer = 0;
 
-    // the end state: the SVG divider showing, no overlay, nothing listening
+    // the end state: the SVG divider showing, no canvas, nothing listening
     function finish() {
       state = "done";
       cancelAnimationFrame(raf);
@@ -1274,7 +1205,7 @@ var TRANSITION_T1 = (function () {
       window.removeEventListener("scroll", check);
       window.removeEventListener("resize", check);
       window.removeEventListener("load", check);
-      if (art) { art.svg.remove(); art = null; }
+      if (canvas) { canvas.remove(); canvas = null; }
       slot.classList.remove("armed", "playing");
     }
 
@@ -1282,15 +1213,21 @@ var TRANSITION_T1 = (function () {
       var W = Math.round(slot.clientWidth);
       if (!W) { finish(); return; }
       state = "playing";
-      var P = plan(DIVIDER_D1.build(W));
-      art = build(P);
-      slot.appendChild(art.svg);
+      var D = DIVIDER_D1.build(W), P = plan(D), h = D.H + PADY * 2;
+      var d = Math.min(2, window.devicePixelRatio || 1); // sharp on retina, capped to stay cheap
+      canvas = document.createElement("canvas");
+      canvas.width = Math.round(W * d); canvas.height = Math.round(h * d);
+      canvas.style.height = h + "px";
+      slot.appendChild(canvas);
       slot.classList.remove("armed");
       slot.classList.add("playing");
-      var t0 = performance.now();
+      var ctx = canvas.getContext("2d"), t0 = performance.now();
       function tick(now) {
         if (Math.round(slot.clientWidth) !== W) { finish(); return; } // resized mid-play: just show the divider
-        if (frame(art, P, now - t0)) { finish(); return; } // played to the end
+        ctx.setTransform(d, 0, 0, d, 0, 0);
+        ctx.clearRect(0, 0, W, h);
+        ctx.translate(0, PADY);
+        if (frame(ctx, P, now - t0)) { finish(); return; } // played to the end
         raf = requestAnimationFrame(tick);
       }
       raf = requestAnimationFrame(tick);
@@ -1321,7 +1258,7 @@ var TRANSITION_T1 = (function () {
     return { still: finish };
   }
 
-  return { create: create, plan: plan, build: build, frame: frame };
+  return { create: create, plan: plan, frame: frame, drawDivider: drawDivider };
 })();
 /* ======================= end of TRANSITION T1 ======================= */
 

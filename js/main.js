@@ -1615,6 +1615,22 @@ var TRANSITION_T1 = (function () {
   updateBar();
 
 
+  // ---------- Screenshots: decode early ----------
+  // The three project screenshots are big, and their CRT glitch layers reuse the same files.
+  // When a screenshot's card gets about one screen away, img.decode() unpacks the picture
+  // ahead of time, so it isn't unpacked in the middle of a scroll frame.
+  var decodeWatch = new IntersectionObserver(function (entries) {
+    entries.forEach(function (entry) {
+      if (!entry.isIntersecting) return;
+      decodeWatch.unobserve(entry.target);
+      entry.target.decode().catch(function () {}); // a failed decode just means it decodes later, as before
+    });
+  }, { rootMargin: "100% 0px" }); // "100%" = one window height above and below the screen
+  document.querySelectorAll(".shot-lago img, .shot-monkeys img, .shot-desk img").forEach(function (img) {
+    decodeWatch.observe(img);
+  });
+
+
   // ---------- No hover effects mid-scroll ----------
   // While the page scrolls, cards slide under a still mouse and would set off their hover effects
   // (echo copies, CRT glitch, corner brackets) one after another. So <html> gets the class

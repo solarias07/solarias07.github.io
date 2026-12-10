@@ -239,10 +239,10 @@ a { color: var(--lviolet); }
    overflow-x: clip hides the old one for a moment while a resize settles (no sideways scroll). */
 .shard-div { position: relative; margin: 28px 0; overflow-x: clip; }
 .shard-div svg { display: block; }
-/* T1: while the slice waits and plays, the SVG hides under a canvas that reaches 40px above and
-   below the box for pieces in flight. js/main.js removes the canvas and both classes when it ends. */
-.shard-div.armed svg, .shard-div.playing svg { visibility: hidden; }
-.shard-div canvas { position: absolute; left: 0; top: -40px; width: 100%; display: block; pointer-events: none; }
+/* T1: while the slice waits and plays, the real SVG hides under the .t1 overlay SVG, which reaches
+   40px above and below the box for pieces in flight. js/main.js removes the overlay and both classes when it ends. */
+.shard-div.armed svg:not(.t1), .shard-div.playing svg:not(.t1) { visibility: hidden; }
+.shard-div .t1 { position: absolute; left: 0; top: -40px; width: 100%; display: block; pointer-events: none; }
 
 /* ---------- Sections ---------- */
 .section { padding: 56px 0 80px; }

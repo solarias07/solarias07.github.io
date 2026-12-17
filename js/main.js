@@ -172,7 +172,7 @@ var SHARD_KIT = (function () {
      var field = HERO_FIELD.create({
        canvas: document.getElementById("shards"),   // fills the hero, behind the text
        stage:  document.getElementById("top"),      // the hero: gets the pointer and touch events
-       avoid:  [nameEl, roleEl, bootEl, buttonsEl], // boxes the shards keep off
+       avoid:  [nameEl, roleEl, bootEl, buttonsEl], // the text the shards keep off, line by line
        isReduced: function () { return matchMedia("(prefers-reduced-motion: reduce)").matches; }
      });
      field.replay();   // run the ease-in again
@@ -191,6 +191,13 @@ var SHARD_KIT = (function () {
         wider, a second round of medium and small ones fills the band
         between the edges and the text, so the field thins out gradually
         toward the name.
+        "The text" here is each line of it (name, each role line, the boot
+        block, each row of buttons) with 44px of open space around it, not
+        one box around all of it, so the room beside the shorter lines gets
+        shards too. On phones it stays one box around all the text.
+        Big and medium shards that run off the top or bottom edge cross it
+        steeply, so the field looks like it carries on past the edge
+        instead of being sliced flat.
      3. Each shard gets a depth z from 0 (far) to 1 (near). Far ones are
         small, plain violet, dimmer and slower; near ones move most.
 
@@ -274,6 +281,14 @@ var HERO_FIELD = (function () {
 
   function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
   function outCubic(t) { t = clamp(t, 0, 1); var u = 1 - t; return 1 - u * u * u; }
+  // the smallest box {l, r, t, b} around a list of boxes
+  function union(list) {
+    var u = { l: Infinity, r: -Infinity, t: Infinity, b: -Infinity };
+    list.forEach(function (b) {
+      u.l = Math.min(u.l, b.l); u.r = Math.max(u.r, b.r); u.t = Math.min(u.t, b.t); u.b = Math.max(u.b, b.b);
+    });
+    return u;
+  }
 
   // distance from (x, y) to the long middle line of shard s (tail tip to head tip)
   function axisDist(x, y, s) {
@@ -284,8 +299,8 @@ var HERO_FIELD = (function () {
   }
 
   // ---------- 1. Composition ----------
-  // box: the text in canvas px {l, r, t, b}. Returns the shards, far to near.
-  function compose(W, H, box, seed, calm) {
+  // boxes: the text in canvas px, one {l, r, t, b} per line of text. Returns the shards, far to near.
+  function compose(W, H, boxes, seed, calm) {
     var r = K.rng(seed), out = [];
     function rnd(a, b) { return a + (b - a) * r(); }
     function pick(list) { return list[Math.floor(r() * list.length)]; }
@@ -294,10 +309,31 @@ var HERO_FIELD = (function () {
 
     var phone = W < 640, minSide = Math.min(W, H), A = W * H;
     var pad = phone ? 20 : 44; // open space kept around the text
-    var R = { l: box.l - pad, r: box.r + pad, t: box.t - pad, b: box.b + pad };
+    var box = union(boxes);    // one box around all the text
+    // The keep-out boxes. On laptops each line keeps its own open space, so the empty room beside
+    // the shorter lines (boot lines, buttons, the end of the role line) can hold shards too.
+    // On phones the text fills the width anyway, so it stays one box around all of it.
+    var keep = (phone ? [box] : boxes).map(function (b) {
+      return { l: b.l - pad, r: b.r + pad, t: b.t - pad, b: b.b + pad };
+    });
     var fx = (box.l + box.r) / 2, fy = (box.t + box.b) / 2; // the burst comes from the name
 
-    function inBox(x, y) { return x > R.l && x < R.r && y > R.t && y < R.b; }
+    function inBox(x, y) {
+      for (var i = 0; i < keep.length; i++) {
+        var k = keep[i];
+        if (x > k.l && x < k.r && y > k.t && y < k.b) return true;
+      }
+      return false;
+    }
+    // how far (x, y) is from the nearest keep-out box, 0 inside one
+    function gap(x, y) {
+      var best = Infinity;
+      for (var i = 0; i < keep.length; i++) {
+        var k = keep[i];
+        best = Math.min(best, Math.hypot(Math.max(k.l - x, 0, x - k.r), Math.max(k.t - y, 0, y - k.b)));
+      }
+      return best;
+    }
     // true if no part of the shard's outline touches the text box
     function clear(s) {
       var pts = K.SHAPES[s.shape].pts, n = pts.length, steps = Math.max(1, Math.ceil(s.len / 24));
@@ -312,9 +348,25 @@ var HERO_FIELD = (function () {
     }
     function radial(x, y) { return Math.atan2(y - fy, x - fx); }
 
-    // big shards: corners and edge middles, farthest from the name first
     var bigN = W < 640 ? 3 : W < 1280 ? 4 : 5;
     var bigBase = Math.min(H * 0.78, W * (phone ? 0.68 : 0.42));
+    var medMin = phone ? 30 : 44, medMax = Math.max(medMin * 1.8, bigBase * 0.5); // medium shard sizes
+
+    // Laptops: a big or medium shard that runs off the top or bottom of the hero must cross that
+    // edge steeply (at least 35 degrees from flat), so it looks like it carries on past the edge.
+    // One lying along the edge would be sliced lengthwise, which reads as a flat crop.
+    // Small chips and phones: no limit.
+    function edgeOk(s) {
+      if (phone || s.len < medMin || Math.abs(Math.sin(s.ang)) >= 0.57) return true;
+      var pts = K.SHAPES[s.shape].pts;
+      for (var i = 0; i < pts.length; i++) {
+        var y = K.toPage(s, pts[i])[1];
+        if (y < 0 || y > H) return false;
+      }
+      return true;
+    }
+
+    // big shards: corners and edge middles, farthest from the name first
     var spots = [[0.05, 0.06], [0.95, 0.07], [0.94, 0.94], [0.06, 0.95], [0.5, 0.02], [1, 0.5], [0.52, 0.99], [0, 0.5]]
       .map(function (p) {
         var x = p[0] * W, y = p[1] * H;
@@ -334,15 +386,14 @@ var HERO_FIELD = (function () {
         var s = { shape: pick(BIG), x: sp.x + Math.cos(ang) * push, y: sp.y + Math.sin(ang) * push, len: len, ang: ang,
                   flip: r() < 0.5, inlay: bigs.length === 1, far: false, big: true, z: rnd(0.9, 1), ax: sp.x, ay: sp.y };
         var m = len * 0.2; // at least part of it must stay on screen
-        if (s.x > -m && s.x < W + m && s.y > -m && s.y < H + m && clear(s)) { bigs.push(s); out.push(s); break; }
+        if (s.x > -m && s.x < W + m && s.y > -m && s.y < H + m && clear(s) && edgeOk(s)) { bigs.push(s); out.push(s); break; }
         len *= 0.97;
       }
     }
 
     // how welcome a shard is at (x, y): more near the edges, corners and big shards, none on the text
     function density(x, y) {
-      var dx = Math.max(R.l - x, 0, x - R.r), dy = Math.max(R.t - y, 0, y - R.b);
-      var away = Math.min(1, Math.hypot(dx, dy) / (minSide * 0.5));
+      var away = Math.min(1, gap(x, y) / (minSide * 0.5));
       var edge = clamp(1 - Math.min(x, W - x, y, H - y) / (minSide * 0.42), 0, 1);
       var near = 0;
       bigs.forEach(function (b) {
@@ -364,8 +415,7 @@ var HERO_FIELD = (function () {
     // the band between the text and the screen edges: rises just outside the open space around
     // the text and fades out toward the edges, so the field fills in toward the middle
     function band(x, y) {
-      var dx = Math.max(R.l - x, 0, x - R.r), dy = Math.max(R.t - y, 0, y - R.b);
-      var away = Math.hypot(dx, dy) / (minSide * 0.5);            // 0 right at the open space
+      var away = gap(x, y) / (minSide * 0.5);                     // 0 right at the open space
       var edge = Math.min(x, W - x, y, H - y) / (minSide * 0.42); // 0 at the screen edge
       return 0.8 * clamp(away / 0.12, 0, 1) * clamp(edge, 0, 1);
     }
@@ -379,21 +429,22 @@ var HERO_FIELD = (function () {
         var ang = radial(x, y) + (r() < 0.2 ? Math.PI / 2 : 0) + rnd(-0.5, 0.5);
         var s = { shape: pick(ALL), x: x, y: y, len: len, ang: ang, flip: r() < 0.5,
                   inlay: len >= 40 && r() < inlayChance, far: z < 0.3, big: false, z: z };
-        if (!clear(s) || crowded(s)) continue;
+        if (!clear(s) || !edgeOk(s) || crowded(s)) continue;
         out.push(s); placed++;
       }
     }
-    var medMin = phone ? 30 : 44, medMax = Math.max(medMin * 1.8, bigBase * 0.5);
     function medZ(t) { return 0.45 + 0.5 * t + rnd(-0.08, 0.08); }
     function smallZ(t) { return 0.1 + 0.55 * t + rnd(-0.15, 0.15); }
     // medium, then small shards, mostly toward the edges and around the big ones
     scatter(Math.round(clamp(A / 38000, 10, 36) * P.density), medMin, medMax, 1.6, medZ, 0.1, density);
-    scatter(Math.round(clamp(A / 6000, 55, 180) * P.density), phone ? 8 : 10, medMin, 1.4, smallZ, 0, density);
+    // (laptops get a few fewer here and more in the band below, so the middle isn't empty)
+    var smallN = phone ? clamp(A / 6000, 55, 180) : clamp(A / 7000, 55, 150);
+    scatter(Math.round(smallN * P.density), phone ? 8 : 10, medMin, 1.4, smallZ, 0, density);
     // then extra medium and small ones in the band between the edges and the text.
     // Laptop-size screens and up only (768px+): on phones the field stays as light as it was.
     if (W >= 768) {
-      scatter(Math.round(clamp(A / 120000, 4, 24) * P.density), medMin, medMax * 0.7, 1.6, medZ, 0.1, band);
-      scatter(Math.round(clamp(A / 24000, 18, 110) * P.density), 10, medMin, 1.4, smallZ, 0, band);
+      scatter(Math.round(clamp(A / 60000, 8, 30) * P.density), medMin, medMax * 0.7, 1.6, medZ, 0.1, band);
+      scatter(Math.round(clamp(A / 18000, 24, 120) * P.density), 10, medMin, 1.4, smallZ, 0, band);
     }
     // the small chips (shorter than the medium ones): the adaptive quality may leave some out
     out.forEach(function (s) { s.chip = !s.big && s.len < medMin; });
@@ -423,7 +474,7 @@ var HERO_FIELD = (function () {
       s.alpha = s.far ? 0.5 + s.z : Math.min(1, 0.62 + s.z * 0.5); // far ones dimmer
     });
     out.sort(function (a, b) { return a.z - b.z; }); // draw far first
-    return { shards: out, box: R, fx: fx, fy: fy, clear: clear };
+    return { shards: out, keep: keep, fx: fx, fy: fy, clear: clear };
   }
 
   // ---------- 2. The live field ----------
@@ -434,8 +485,8 @@ var HERO_FIELD = (function () {
     var calm = o.calm || function () { return false; }; // phones: hold still after the ease-in
     var lowPower = o.lowPower || function () { return false; }; // no graphics card: move like on phones
     function hold() { return calm() || lowPower(); }    // ease in, then hold still; nudge only on a tap
-    var W = 0, H = 0, dpr = 1, comp = { shards: [], box: { l: 0, r: 0, t: 0, b: 0 }, fx: 0, fy: 0, clear: null };
-    var text = { l: 0, r: 0, t: 0, b: 0 }; // the text itself, without the open space around it
+    var W = 0, H = 0, dpr = 1, comp = { shards: [], keep: [], fx: 0, fy: 0, clear: null };
+    var text = [];      // the text's own boxes, without the open space around them
     var ptr = { x: 0, y: 0, nx: 0, ny: 0, vx: 0, vy: 0, t: 0, on: false, pulse: 0 };
     var cam = { x: 0, y: 0, vx: 0, vy: 0 };
     var clock = 0, introT = 0, introOn = false, introEnd = 0, started = false;
@@ -457,22 +508,45 @@ var HERO_FIELD = (function () {
       comp.shards.forEach(function (s) { s.px = s.py = s.vx = s.vy = s.pr = s.vr = s.tilt = s.vt = 0; });
     }
 
+    // The boxes the text in el really covers, one per line, in canvas px (c: the canvas's box).
+    // A Range gives the boxes of the text itself, not the full-width block around it, so a short
+    // line leaves the space beside it open. Boxes that overlap from top to bottom (the parts of one
+    // line, or all the rows of the boot block) merge into one. The name's hidden screen reader copy
+    // counts too: its text has the name's final width even while the visible copy scrambles.
+    function lineBoxes(el, c) {
+      var range = document.createRange();
+      range.selectNodeContents(el);
+      var rects = Array.prototype.slice.call(range.getClientRects())
+        .filter(function (q) { return q.width > 1 && q.height > 1; }) // skips the 1px box around that hidden copy
+        .sort(function (a, b) { return a.top - b.top; });
+      var lines = [];
+      rects.forEach(function (q) {
+        var b = { l: q.left - c.left, r: q.right - c.left, t: q.top - c.top, b: q.bottom - c.top };
+        var m = lines[lines.length - 1];
+        if (m && b.t < m.b) { m.l = Math.min(m.l, b.l); m.r = Math.max(m.r, b.r); m.b = Math.max(m.b, b.b); }
+        else lines.push(b);
+      });
+      return lines;
+    }
+
     function layout() {
       var c = canvas.getBoundingClientRect();
       if (!c.width || !c.height) return;
-      var box = { l: Infinity, r: -Infinity, t: Infinity, b: -Infinity };
+      var blocks = [], lines = [];
       (o.avoid || []).forEach(function (el) {
         var b = el.getBoundingClientRect();
         if (!b.width) return;
-        box.l = Math.min(box.l, b.left - c.left); box.r = Math.max(box.r, b.right - c.left);
-        box.t = Math.min(box.t, b.top - c.top); box.b = Math.max(box.b, b.bottom - c.top);
+        blocks.push({ l: b.left - c.left, r: b.right - c.left, t: b.top - c.top, b: b.bottom - c.top });
+        lines = lines.concat(lineBoxes(el, c));
       });
-      if (box.l === Infinity) box = { l: c.width / 2, r: c.width / 2, t: c.height / 2, b: c.height / 2 };
-      W = c.width; H = c.height; text = box;
+      // phones keep one box around all the text blocks, as before; laptops get a box per line
+      var boxes = c.width < 640 ? [union(blocks)] : lines;
+      if (!blocks.length || !lines.length) boxes = [{ l: c.width / 2, r: c.width / 2, t: c.height / 2, b: c.height / 2 }];
+      W = c.width; H = c.height; text = boxes;
       // the bottom fade, as a gradient of how much to erase (1 minus how much still shows)
       fade = ctx.createLinearGradient(0, H - FADE_H, 0, H);
       FADE.forEach(function (f) { fade.addColorStop(1 - f[0] / FADE_H, "rgba(0, 0, 0, " + (1 - f[1]) + ")"); });
-      comp = compose(W, H, box, seed, calm());
+      comp = compose(W, H, boxes, seed, calm());
       if (thin) thinOut();
       still();
       setScale();
@@ -605,7 +679,7 @@ var HERO_FIELD = (function () {
       var boost = (1 + P.speedPush * Math.min(2, speed / 900)) * (1 + 1.6 * ptr.pulse / 0.35);
       var active = ptr.on || ptr.pulse > 0;
       var reach = P.radius * (W < 640 ? 0.75 : 1);
-      var B = comp.box;
+      var keep = comp.keep;
       // the glint wave: a soft band moving left to right
       var wave = -1;
       if (P.sweep && !introOn && !holding) { var wp = (clock % P.sweep) / 2.4; if (wp < 1) wave = -0.15 + wp * 1.3; }
@@ -635,10 +709,14 @@ var HERO_FIELD = (function () {
             tf = (cross >= 0 ? 1 : -1) * f * P.tiltGain;
           }
         }
-        // loose shards that get pushed onto the text slide back off it
-        if (!s.big && X > B.l && X < B.r && Y > B.t && Y < B.b) {
-          var el = X - B.l, er = B.r - X, et = Y - B.t, eb = B.b - Y, m = Math.min(el, er, et, eb), w = P.wall * Math.min(1, m / 30);
-          if (m === el) ax -= w; else if (m === er) ax += w; else if (m === et) ay -= w; else ay += w;
+        // loose shards that get pushed onto the text slide back off it, out the nearest side
+        for (var j = 0; j < keep.length && !s.big; j++) {
+          var B = keep[j];
+          if (X > B.l && X < B.r && Y > B.t && Y < B.b) {
+            var el = X - B.l, er = B.r - X, et = Y - B.t, eb = B.b - Y, m = Math.min(el, er, et, eb), w = P.wall * Math.min(1, m / 30);
+            if (m === el) ax -= w; else if (m === er) ax += w; else if (m === et) ay -= w; else ay += w;
+            break;
+          }
         }
         s.vx += ax * h; s.vy += ay * h; s.px += s.vx * h; s.py += s.vy * h;
         s.vr += ar * h; s.pr += s.vr * h;
@@ -698,10 +776,10 @@ var HERO_FIELD = (function () {
       }
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.globalAlpha = 1;
-      // then erase the text box, so even a shard flung hard at the text never shows on it.
-      // (Erasing once is much cheaper for the graphics card than clipping every shard to "the
-      // canvas minus the box", which is what this used to do.)
-      ctx.clearRect(text.l, text.t, text.r - text.l, text.b - text.t);
+      // then erase the text's boxes, so even a shard flung hard at the text never shows on it.
+      // (Erasing a few boxes is much cheaper for the graphics card than clipping every shard to
+      // "the canvas minus the boxes", which is what this used to do.)
+      text.forEach(function (b) { ctx.clearRect(b.l, b.t, b.r - b.l, b.b - b.t); });
       // and fade out the bottom 64px: "destination-out" erases what's already drawn, by as much as
       // the gradient says at each height
       ctx.globalCompositeOperation = "destination-out";
@@ -795,6 +873,13 @@ var HERO_FIELD = (function () {
     });
     watch.observe(canvas);
     (o.avoid || []).forEach(function (el) { watch.observe(el); });
+    // the lines' widths depend on the font, so lay out again once the web fonts have loaded
+    // (and restart the ease-in if it was playing, since a new layout stops it)
+    if (document.fonts) document.fonts.ready.then(function () {
+      var easing = introOn;
+      layout();
+      if (easing) startIntro();
+    });
 
     // run only while the hero is on screen and the tab is open. The thresholds make the observer
     // report again when 30% of the hero comes on or goes off screen, so "shown" stays current.
@@ -1553,7 +1638,7 @@ var TRANSITION_T1 = (function () {
 
 
   // ---------- Screenshots: decode early ----------
-  // The three project screenshots are big, and their CRT glitch layers reuse the same files.
+  // The three project screenshots are big, so they are decoded early.
   // When a screenshot's card gets about one screen away, img.decode() unpacks the picture
   // ahead of time, so it isn't unpacked in the middle of a scroll frame.
   var decodeWatch = new IntersectionObserver(function (entries) {
@@ -1570,7 +1655,7 @@ var TRANSITION_T1 = (function () {
 
   // ---------- No hover effects mid-scroll ----------
   // While the page scrolls, cards slide under a still mouse and would set off their hover effects
-  // (echo copies, CRT glitch, corner brackets) one after another. So <html> gets the class
+  // (echo copies, corner brackets) one after another. So <html> gets the class
   // "scrolling" while scroll events keep coming, and CSS turns off pointer events on the page
   // content until 150 ms after the last one. Keyboard focus isn't affected.
   var root = document.documentElement;

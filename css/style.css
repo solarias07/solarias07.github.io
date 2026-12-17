@@ -397,7 +397,7 @@ a { color: var(--lviolet); }
 .photo-in img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 30%; }
 /* The RGB split: two tinted copies of the photo (same crop as the img above) that jump sideways
    for 0.3 s when you hover. display: none the rest of the time, so their blend mode never adds
-   extra drawing layers (same reason as the CRT screenshots under Projects). */
+   extra drawing layers (the echo note under Projects explains why that matters). */
 .split {
   display: none;
   position: absolute; inset: 0; opacity: 0; pointer-events: none;
@@ -613,9 +613,7 @@ a { color: var(--lviolet); }
   .links .press:not(:first-child):hover .face { background: var(--pink); }
 }
 
-/* ---------- F. CRT glitch screenshot ---------- */
-/* Layers copy the image (from --shot) and only show on hover: two tinted copies shift sideways,
-   three thin slices jitter, and ::after adds scanlines. */
+/* ---------- F. Project screenshots ---------- */
 .shot { position: relative; margin: 0; border: 1px solid var(--line); line-height: 0; }
 .shot img { width: 100%; }
 .tall .shot { justify-self: center; }
@@ -624,41 +622,6 @@ a { color: var(--lviolet); }
    in index.html), so nothing below it moves when it arrives and jumps to later cards land right.
    object-fit keeps its shape if a very narrow screen squeezes its width. */
 .tall .shot img { height: 480px; object-fit: contain; }
-/* display: none until hover: even invisible, the blend layers split the card into extra drawing
-   layers, which caused the pink block (see the echo note above) */
-.crt .layer, .crt .slice {
-  display: none;
-  position: absolute; inset: 0;
-  background: var(--shot) 0 0 / 100% 100% no-repeat;
-  opacity: 0; pointer-events: none;
-}
-.crt .tint-p { background: var(--shot) 0 0 / 100% 100% no-repeat, var(--pink); background-blend-mode: multiply; mix-blend-mode: screen; }
-.crt .tint-v { background: var(--shot) 0 0 / 100% 100% no-repeat, var(--violet); background-blend-mode: multiply; mix-blend-mode: screen; }
-/* the image each glitch copies (paths are relative to this css folder) */
-.shot-lago { --shot: url("../images/lago.jpg"); }
-.shot-monkeys { --shot: url("../images/typing-monkeys.png"); }
-.shot-desk { --shot: url("../images/study-desk.jpg"); }
-.crt .s1 { clip-path: inset(14% 0 68% 0); }
-.crt .s2 { clip-path: inset(44% 0 42% 0); }
-.crt .s3 { clip-path: inset(70% 0 14% 0); }
-.crt::after {
-  content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0;
-  background: repeating-linear-gradient(0deg, rgba(14, 11, 22, .45) 0 1px, transparent 1px 3px);
-  transition: opacity .15s;
-}
-@media (hover: hover) {
-  .crt:hover::after { opacity: 1; }
-  .crt:hover .layer, .crt:hover .slice { display: block; }
-  .crt:hover .tint-p { opacity: .55; transform: translateX(-4px); }
-  .crt:hover .tint-v { opacity: .45; transform: translateX(4px); }
-  .crt:hover .slice { opacity: 1; }
-  .crt:hover .s1 { animation: jit1 .5s steps(1) 2 forwards; }
-  .crt:hover .s2 { animation: jit2 .5s steps(1) 2 forwards; }
-  .crt:hover .s3 { animation: jit3 .5s steps(1) 2 forwards; }
-}
-@keyframes jit1 { 0% { transform: translateX(-14px); } 30% { transform: translateX(8px); } 60% { transform: translateX(-4px); } 100% { transform: translateX(-10px); } }
-@keyframes jit2 { 0% { transform: translateX(18px); } 30% { transform: translateX(-10px); } 60% { transform: translateX(6px); } 100% { transform: translateX(12px); } }
-@keyframes jit3 { 0% { transform: translateX(-8px); } 30% { transform: translateX(14px); } 60% { transform: translateX(-12px); } 100% { transform: translateX(-6px); } }
 
 /* ---------- Contact: K1, big chamfered tiles ---------- */
 /* Line icons drawn from the <symbol>s at the top of index.html */
@@ -964,7 +927,6 @@ a { color: var(--lviolet); }
     transition-duration: .001ms !important;
     transition-delay: 0s !important;
   }
-  .crt .layer, .crt .slice { display: none; }    /* no glitch, only still scanlines */
   .press:hover, .press:active { transform: none; } /* shadow still shrinks, button doesn't travel */
   .sec-head h2 .gl { display: none; }             /* headings: no glitch copies */
   .about-photo:hover .split { display: none; }     /* photo: no RGB split, frame and shadow stay */

@@ -63,7 +63,7 @@ main:focus { outline: none; } /* main only takes focus from the skip link, so it
 /* Green tag (used for MY PART and READY) */
 .tag {
   display: inline-block;
-  font: 700 .72rem var(--mono); letter-spacing: .08em; text-transform: uppercase;
+  font: 700 .75rem var(--mono); letter-spacing: .06em; text-transform: uppercase;
   color: var(--bg); background: var(--green);
   padding: 2px 8px;
 }
@@ -105,7 +105,7 @@ main:focus { outline: none; } /* main only takes focus from the skip link, so it
 /* the readout box, like "02/04 SKILLS" */
 .readout {
   margin-left: 16px; white-space: nowrap;
-  font: 500 .8rem var(--mono); letter-spacing: .06em; color: var(--text);
+  font: 500 .8125rem var(--mono); letter-spacing: .06em; color: var(--text);
   border: 1px solid var(--violet); padding: 3px 8px;
 }
 .readout .ro-num { color: var(--pink); }
@@ -159,7 +159,7 @@ main:focus { outline: none; } /* main only takes focus from the skip link, so it
 @media (hover: hover) {
   /* echo copies behind the project cards: back to resting (pink and violet hidden, dark one as the shadow) */
   .scrolling .echo:hover:not(:focus-within) .g1 { transform: none; visibility: hidden; transition-delay: 0s, .28s; }
-  .scrolling .echo:hover:not(:focus-within) .g2 { transform: translate(7px, 7px); }
+  .scrolling .echo:hover:not(:focus-within) .g2 { transform: translate(8px, 8px); }
   .scrolling .echo:hover:not(:focus-within) .g3 { transform: none; visibility: hidden; transition-delay: .08s, .36s; }
   /* corner brackets on the buttons in the page (the nav's are left alone) */
   .scrolling main .hud:hover:not(:focus-visible) .br { --ox: 7px; --oy: 7px; opacity: 0; }
@@ -260,7 +260,7 @@ main:focus { outline: none; } /* main only takes focus from the skip link, so it
 .boot li { display: flex; align-items: center; gap: 8px; min-height: 1.9em; }
 .boot .prompt { color: var(--lviolet); }
 .boot .txt { flex: none; white-space: pre; color: var(--muted); }
-.pill { font: 700 .7rem var(--mono); color: var(--bg); background: var(--green); padding: 1px 8px; }
+.pill { font: 700 .75rem var(--mono); color: var(--bg); background: var(--green); padding: 1px 8px; }
 .boot-ready { margin-top: 10px; }
 /* While JS types the lines, rows and pills wait hidden. Without JS all of it simply shows. */
 .boot.typing li:not(.started) { visibility: hidden; }
@@ -285,7 +285,7 @@ main:focus { outline: none; } /* main only takes focus from the skip link, so it
 .sec-head { margin-bottom: 36px; }
 /* decorative number above each heading, like "01 // ABOUT" */
 .sec-num {
-  font: 500 .8rem var(--mono); letter-spacing: .14em; text-transform: uppercase;
+  font: 500 .8125rem var(--mono); letter-spacing: .14em; text-transform: uppercase;
   color: var(--muted); margin-bottom: 10px;
 }
 .sec-title { display: flex; align-items: center; gap: 14px; }
@@ -387,7 +387,7 @@ main:focus { outline: none; } /* main only takes focus from the skip link, so it
 .about-label {
   display: inline; /* an h3 is a block by default; inline keeps it on the paragraph's first line */
   position: relative; white-space: nowrap;
-  font: 700 .6875rem/1 var(--mono); letter-spacing: .14em; color: var(--pink);
+  font: 700 .75rem/1 var(--mono); letter-spacing: .14em; color: var(--pink);
   margin-right: 12px; vertical-align: 2px;
 }
 .lede .about-label { vertical-align: .3em; }
@@ -455,12 +455,12 @@ main:focus { outline: none; } /* main only takes focus from the skip link, so it
 
 /* ---------- Skills "loadout" (option C) ---------- */
 /* One chamfered panel: a top line, a note, then the slots (tabs) beside their readout cards. */
-/* The violet shadow: a chamfered copy of the panel, moved 6px down and right, drawn behind it
+/* The violet shadow: a chamfered copy of the panel, moved 8px down and right, drawn behind it
    (the panel's clip-path would cut off a box-shadow; a drop-shadow filter cost a lot to redraw). */
 .lo-wrap { position: relative; isolation: isolate; }
 .lo-wrap::before {
   content: ""; position: absolute; inset: 0; z-index: -1;
-  background: var(--dviolet); clip-path: var(--chamfer); transform: translate(6px, 6px);
+  background: var(--dviolet); clip-path: var(--chamfer); transform: translate(8px, 8px);
 }
 .lo-panel { background: var(--grain), var(--surface); clip-path: var(--chamfer); padding: 28px 32px 32px; }
 .lo-top {
@@ -488,8 +488,8 @@ main:focus { outline: none; } /* main only takes focus from the skip link, so it
   background: var(--grain), var(--bg); border: 1px solid var(--line);
 }
 .slot-name { font: 600 1.05rem var(--head); }
-.slot-count { font: 500 .74rem var(--mono); color: var(--muted); white-space: nowrap; }
-.slot-tools { grid-column: 1 / -1; font: 400 .74rem var(--mono); color: var(--muted); }
+.slot-count { font: 500 .75rem var(--mono); color: var(--muted); white-space: nowrap; }
+.slot-tools { grid-column: 1 / -1; font: 400 .75rem var(--mono); color: var(--muted); }
 @media (hover: hover) {
   .slot:hover { border-color: var(--violet); }
 }
@@ -504,7 +504,7 @@ main:focus { outline: none; } /* main only takes focus from the skip link, so it
 /* readout cards */
 .lo-cards { display: grid; gap: 28px; }
 .lo-card { background: var(--grain), var(--bg); border: 1px solid var(--line); padding: 22px 24px 24px; }
-.lo-kicker { font: 500 .74rem var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--lviolet); }
+.lo-kicker { font: 500 .75rem var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--lviolet); }
 .lo-card h3 { font-size: clamp(1.25rem, 2.4vw, 1.5rem); font-weight: 600; margin-top: 8px; text-wrap: balance; }
 /* what I did: a list with a violet rule down its left side */
 .lo-did {
@@ -564,7 +564,7 @@ main:focus { outline: none; } /* main only takes focus from the skip link, so it
   clip-path: var(--chamfer);
   transition: transform .28s var(--ease);
 }
-.echo .g2 { background: var(--dviolet); transform: translate(7px, 7px); transition-delay: .04s; }
+.echo .g2 { background: var(--dviolet); transform: translate(8px, 8px); transition-delay: .04s; }
 /* pink and violet copies: hidden at rest. On the way back, "visibility" waits until the
    slide has finished (.28s, or .36s for the later copy) before it hides them. */
 .echo .g1 { background: var(--pink); visibility: hidden; transition: transform .28s var(--ease), visibility 0s .28s; }
@@ -593,8 +593,10 @@ main:focus { outline: none; } /* main only takes focus from the skip link, so it
 .card .shot { grid-area: shot; }
 /* tall phone screenshot: give it only the width it needs */
 .card.tall { grid-template-columns: minmax(0, 1fr) auto; }
-/* small mono labels: the one above each title and "Project stack" above the chips */
-.kicker, .stack-label { font: 500 .78rem var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--lviolet); }
+/* small mono labels: the one above each title and "Project stack" above the chips.
+   Mono labels use three sizes: 12px (.75rem) for tags and labels, 13px for section numbers
+   and the nav readout, 14.4px for the boot lines. */
+.kicker, .stack-label { font: 500 .75rem var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--lviolet); }
 .kicker { margin-bottom: 8px; text-wrap: balance; } /* balance: if it wraps, no word is left alone on a line */
 .card h3 { font-size: clamp(1.5rem, 3vw, 1.9rem); font-weight: 700; }
 .what { margin-top: 12px; text-wrap: pretty; }
@@ -607,7 +609,7 @@ main:focus { outline: none; } /* main only takes focus from the skip link, so it
 /* tech chips */
 .stack-label { margin-top: 18px; }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; margin: 8px 0 0; padding: 0; }
-.chips li { font: 400 .78rem var(--mono); color: var(--text); border: 1px solid var(--violet); padding: 2px 8px; }
+.chips li { font: 400 .75rem var(--mono); color: var(--text); border: 1px solid var(--violet); padding: 2px 8px; }
 
 .links { display: flex; flex-wrap: wrap; gap: 16px 20px; margin-top: 24px; }
 /* One pink button per card (the first, main link); the others are violet outlines.
@@ -634,11 +636,28 @@ main:focus { outline: none; } /* main only takes focus from the skip link, so it
    object-fit keeps its shape if a very narrow screen squeezes its width. */
 .tall .shot img { height: 480px; object-fit: contain; }
 
+/* Littafin Fasaha only: the Cadillac photo's frame, no crop. Same three layers as .about-photo:
+   the figure draws the 8px violet shadow, .shot-edge is the 2px violet border, .shot-in holds
+   the screenshot. The screenshot sits a little dim (88%) and lifts to full brightness when you
+   hover the card or Tab into it. */
+.shot-littafin { border: 0; isolation: isolate; }
+.shot-littafin::before {
+  content: ""; position: absolute; inset: 0; z-index: -1;
+  background: var(--dviolet); clip-path: var(--chamfer); transform: translate(8px, 8px);
+}
+.shot-edge { background: var(--violet); padding: 2px; clip-path: var(--chamfer); }
+.shot-in { position: relative; overflow: hidden; background: var(--bg); clip-path: var(--chamfer); }
+.shot-littafin img { filter: brightness(.88); transition: filter .2s ease-out; }
+@media (hover: hover) {
+  .echo:hover .shot-littafin img { filter: none; }
+}
+.echo:focus-within .shot-littafin img { filter: none; }
+
 /* ---------- Contact: K1, big chamfered tiles ---------- */
 /* Line icons drawn from the <symbol>s at the top of index.html */
 .ico { width: 24px; height: 24px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: square; stroke-linejoin: miter; }
 .tiles { display: grid; gap: 26px 28px; }
-/* The violet shadow is a chamfered copy of the tile (::before), moved 6px down and right and drawn
+/* The violet shadow is a chamfered copy of the tile (::before), moved 8px down and right and drawn
    behind it, as on the press buttons (the clip-paths inside would cut off a box-shadow, and a
    drop-shadow filter cost a lot to redraw). */
 .tile {
@@ -649,7 +668,7 @@ main:focus { outline: none; } /* main only takes focus from the skip link, so it
 .tile::before {
   content: ""; position: absolute; inset: 0; z-index: -1;
   background: var(--dviolet); clip-path: var(--chamfer);
-  transform: translate(6px, 6px); transition: transform .1s ease-out;
+  transform: translate(8px, 8px); transition: transform .1s ease-out;
 }
 .tile:focus-visible { outline-offset: 5px; }
 /* two chamfered layers: the outer one (2px bigger) shows as the colored edge */
@@ -668,10 +687,10 @@ main:focus { outline: none; } /* main only takes focus from the skip link, so it
 @media (hover: hover) {
   /* the tile moves toward its shadow and the shadow moves back by the same amount, so it stays put */
   .tile:hover { transform: translate(2px, 2px); }
-  .tile:hover::before { transform: translate(4px, 4px); }
+  .tile:hover::before { transform: translate(6px, 6px); }
   .tile:hover .tile-edge { background: var(--pink); }
 }
-.tile:active { transform: translate(6px, 6px); }
+.tile:active { transform: translate(8px, 8px); }
 .tile:active::before { transform: none; }
 /* wider screens: Email across the full row, GitHub and LinkedIn side by side under it */
 @media (min-width: 720px) {
@@ -789,13 +808,13 @@ main:focus { outline: none; } /* main only takes focus from the skip link, so it
   /* chips may wrap inside themselves on the narrowest phones */
   .about-chips li { white-space: normal; }
   /* smaller, tighter title labels so the longest one fits on one line at 375px */
-  .kicker { font-size: .7rem; letter-spacing: .02em; }
-  /* project cards end 6px early so the 7px violet shadow clears the screen edge */
-  .echo { margin-right: 6px; }
-  /* same for the contact tiles and their 6px shadow */
-  .tiles { margin-right: 6px; }
-  /* and the Skills panel and its 6px shadow */
-  .lo-wrap { margin-right: 6px; }
+  .kicker { letter-spacing: .02em; }
+  /* project cards end 8px early so the 8px violet shadow clears the screen edge */
+  .echo { margin-right: 8px; }
+  /* same for the contact tiles and their 8px shadow */
+  .tiles { margin-right: 8px; }
+  /* and the Skills panel and its 8px shadow */
+  .lo-wrap { margin-right: 8px; }
   /* Skills slots: the count goes under the name, so "Orchestrate" fits */
   .slot { grid-template-columns: minmax(0, 1fr); padding: 10px 10px 10px 14px; }
 }
@@ -812,8 +831,6 @@ main:focus { outline: none; } /* main only takes focus from the skip link, so it
   .nav ul a:active, .nav-name:active { color: var(--pink); }
   .slot:active { border-color: var(--pink); }
   .chip-link:active { color: var(--pink); border-color: var(--pink); }
-  /* mono labels: none smaller than 12.5px */
-  .kicker, .lo-kicker, .slot-count, .about-label, .about-card-head, .tag { font-size: .78rem; }
   /* About paragraphs a little tighter */
   .about-chap { line-height: 1.6; }
 }

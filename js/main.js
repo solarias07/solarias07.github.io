@@ -1,15 +1,17 @@
 // main.js: the moving parts of the page.
 // First the shard blocks: the SHARD KIT that every shard on the page is drawn with, the HERO FIELD,
 // DIVIDER D1 and TRANSITION T1.
-// Then the page wiring: low-power mode, B decrypt name, E boot lines, G shard field, K dividers, heading glitch-in, HUD nav readout, console message.
+// Then the page wiring: low-power mode, B decrypt name, E boot lines, G shard field, K dividers,
+// heading glitch-in, Skills slots, scroll progress bar, early screenshot decoding,
+// no hover effects mid-scroll, HUD nav readout, console message.
 // Every effect checks for reduced motion first and, if it's on, shows the finished state at once.
 
 /* ======================================================================
    SHARD KIT v1. Besides the shapes, it hands out speckPattern (last
    line), because the T1 transition paints the divider's grain on canvas.
 
-   Every shard on the page (hero field, dividers, section transition,
-   cursor, card panels) is one of these six shapes, drawn by one rule.
+   Every shard this file draws (hero field, dividers, section
+   transition) is one of these six shapes, drawn by one rule.
 
    Shapes live in "unit" space: the tail tip is at x = 0, the head tip
    at x = 100, the middle line is y = 0, and the shard points right.
@@ -166,6 +168,10 @@ var SHARD_KIT = (function () {
 
 /* ======================================================================
    HERO FIELD v3: the shard field behind the hero. Uses the SHARD KIT.
+   In short: each shard is drawn once into a hidden picture sheet, and
+   every frame only copies those pictures to where the shards are now.
+   If frames come out slow anyway, it draws fewer pixels, then fewer
+   small shards, and at last holds the field still (low-power mode).
    H2's layout, sizes, springs and reactions, with H1's ease-in on load.
 
    Use:
@@ -177,8 +183,10 @@ var SHARD_KIT = (function () {
      });
      field.replay();   // run the ease-in again
      field.refresh();  // call after the reduced motion setting changes
+     field.toLowPower(); // call when the page turns low-power mode on
    Options also: calm (phones), lowPower (computers drawing without the
-   graphics card) and onSlow (called if frames stay slow after stepping down).
+   graphics card) and onSlow (called if frames stay slow after stepping
+   down, or if the graphics card drops the canvas).
 
    How a layout is built (the same every visit, from a fixed seed):
      1. 4 or 5 big shards sit on the corners and edges, partly off screen,
@@ -218,7 +226,9 @@ var SHARD_KIT = (function () {
      tab is hidden. While the page is scrolling and less than 30% of the
      hero is on screen, it keeps moving the shards but skips drawing them.
      When only the slow drift is left (pointer still, nothing pushed), it
-     draws 30 frames a second instead of every frame.
+     runs (moves and draws) 30 frames a second instead of every frame.
+     The hero stays empty until the ease-in starts, which waits for the
+     web fonts (at most 1 s), so the resting field never flashes first.
 
    Cost:
      Sprites. Each shard is drawn once, at home, into a hidden "sprite
@@ -272,6 +282,8 @@ var HERO_FIELD = (function () {
   // The fade over the field's bottom 64px (it used to be a CSS mask on the canvas): how much of
   // the field still shows at each distance from the bottom edge, on a smooth S-curve, so there is
   // no visible line where the fade starts. [px above the bottom, share still showing]
+  // In short: an S-shaped fade written as 13 numbers. render() erases with it inside the canvas,
+  // because a CSS mask over a big moving canvas is slow.
   var FADE = [[64, 1], [59, .995], [53, .965], [48, .896], [43, .79], [37, .653], [32, .5],
               [27, .347], [21, .21], [16, .104], [11, .035], [5, .005], [0, 0]];
   var FADE_H = 64;
@@ -498,6 +510,7 @@ var HERO_FIELD = (function () {
     var cam = { x: 0, y: 0, vx: 0, vy: 0 };
     var clock = 0, introT = 0, introOn = false, introEnd = 0, started = false;
     var visible = false, raf = 0, last = 0;
+    var idle = 0;       // the 25 ms timer between frames while only the slow drift is left
     var shown = 0;      // how much of the hero is on screen, 0 to 1 (from the IntersectionObserver below)
     var scrolledAt = 0; // when the page last scrolled, in ms
     var fade = null, topFade = null; // the bottom and top fades' gradients, made once per layout
@@ -507,7 +520,9 @@ var HERO_FIELD = (function () {
     var stepped = false; // true once adaptive quality has stepped down at least once
     var seenDpr = 0;    // the screen's pixel ratio the sprites were made for
     var fast = false;   // true while some shard moves faster than the idle drift
-    var drawnAt = 0, drewLast = false, times = []; // the 30 fps idle pace, and the frame time check
+    var lastTick = 0, drewLast = false, times = []; // the last frame's time, and the frame time check
+    var lastSig = "";   // the size and text boxes of the last layout, to skip layouts that change nothing
+    var fontsIn = !document.fonts; // true once the web fonts are in (or the browser can't tell us)
 
     function still() {
       introOn = false;
@@ -549,6 +564,11 @@ var HERO_FIELD = (function () {
       // phones keep one box around all the text blocks, as before; laptops get a box per line
       var boxes = c.width < 640 ? [union(blocks)] : lines;
       if (!blocks.length || !lines.length) boxes = [{ l: c.width / 2, r: c.width / 2, t: c.height / 2, b: c.height / 2 }];
+      // nothing moved (say a resize watcher fired for the first time): keep the field as it is
+      var sig = c.width + "x" + c.height + ":" + JSON.stringify(boxes);
+      if (sig === lastSig) return;
+      lastSig = sig;
+      var easing = introOn; // a new layout stops the ease-in, so note whether it was playing
       W = c.width; H = c.height; text = boxes;
       fade = fadeGradient(H - FADE_H, H);  // bottom: nothing erased at H - 64, all of it at H
       topFade = fadeGradient(TOP_FADE_H, 0); // top: the same curve upside down, all erased at 0
@@ -556,6 +576,7 @@ var HERO_FIELD = (function () {
       if (thin) thinOut();
       still();
       setScale();
+      if (easing && !reduced()) startIntro(); // it was easing in: start it over on the new layout
       render();
     }
 
@@ -753,6 +774,9 @@ var HERO_FIELD = (function () {
     function render() {
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, W, H);
+      // before the ease-in has started the hero stays empty, so the resting field never flashes
+      // first (under reduced motion there is no ease-in: the still field shows at once)
+      if (!started && !reduced()) return;
       var list = comp.shards;
       for (var i = 0; i < list.length; i++) {
         var s = list[i], a = 1, mdx = 0, mdy = 0, mdr = 0; // a: opacity on top of the one baked into the sprite
@@ -824,38 +848,51 @@ var HERO_FIELD = (function () {
       times.sort(function (a, b) { return a - b; });
       var middle = times[SAMPLES / 2];
       times = [];
-      if (middle > LOW_MS && stepped && o.onSlow) {
-        o.onSlow();   // from here on lowPower() is true
-        offPtr();     // let go of the pointer, so the shards can settle and the loop can stop
-        setScale();   // 1 canvas pixel per CSS pixel
-      }
+      if (middle > LOW_MS && stepped) quiet();
       else if (middle > SLOW_MS) stepDown();
     }
 
+    // ask the page for low-power mode (it then calls toLowPower below)
+    function quiet() { if (o.onSlow && !lowPower()) o.onSlow(); }
+    // low-power mode just turned on: hold still at 1 canvas pixel per CSS pixel
+    function toLowPower() {
+      offPtr();     // let go of the pointer, so the shards can settle and the loop can stop
+      setScale();   // 1 canvas pixel per CSS pixel
+      render();
+      run();
+    }
+
     function frame(now) {
-      raf = requestAnimationFrame(frame);
-      var gap = last ? now - last : 0;
-      var dt = last ? Math.min(0.05, gap / 1000) : 1 / 60; // a long pause never makes a jump
-      last = now;
+      raf = 0;
+      // the frame time check: how long the frame after a busy drawn one took
+      var gap = lastTick ? now - lastTick : 0;
+      lastTick = now;
       if (drewLast && !introOn && !lowPower() && gap > 0 && gap < 250) checkPace(gap); // skip hiccups like a tab switch
       drewLast = false;
+      var dt = last ? Math.min(0.05, (now - last) / 1000) : 1 / 60; // a long pause never makes a jump
+      last = now;
       if ((window.devicePixelRatio || 1) !== seenDpr) setScale(); // moved to a screen with another pixel ratio
       var n = Math.ceil(dt * 120 - 1e-6), h = dt / n;
       for (var i = 0; i < n; i++) sim(h);
       // mid-scroll with most of the hero gone: keep the motion going, but don't spend a frame drawing it
-      if (shown < 0.3 && now - scrolledAt < 150) return;
-      // only the slow drift left (pointer still, nothing pushed, no ease-in): it moves about 0.1 px
-      // a frame, so 30 frames a second look the same as 60 and cost half. 29 ms, not 33, so a
-      // 60 Hz screen draws every second frame.
-      var busy = introOn || fast || ptr.pulse > 0 || (ptr.on && now - ptr.t < 400);
-      if (!busy && now - drawnAt < 29) return;
-      render();
-      drawnAt = now; drewLast = true;
+      var drawn = !(shown < 0.3 && now - scrolledAt < 150);
+      if (drawn) render();
       // phones and low-power mode: once everything is at rest, draw one exact still frame and stop the loop
-      if (hold() && !introOn && ptr.pulse <= 0 && settled()) { cancelAnimationFrame(raf); still(); render(); }
+      if (hold() && !introOn && ptr.pulse <= 0 && settled()) { still(); render(); return; }
+      // Busy (ease-in, pointer moving, shards pushed): the next frame comes at the screen's full rate.
+      // Only the slow drift left: it moves about 0.1 px a frame, so 30 frames a second look the same
+      // as 60 or 120. So the next frame waits 25 ms first, and the page does no work in between.
+      var busy = introOn || fast || ptr.pulse > 0 || (ptr.on && now - ptr.t < 400);
+      if (busy) { raf = requestAnimationFrame(frame); drewLast = drawn; }
+      else idle = setTimeout(wake, 25);
+    }
+    // ask for the next frame now (from the 25 ms wait, or early when the pointer moves)
+    function wake() {
+      clearTimeout(idle); idle = 0;
+      if (!raf) raf = requestAnimationFrame(frame);
     }
     function run() {
-      cancelAnimationFrame(raf); last = 0;
+      cancelAnimationFrame(raf); clearTimeout(idle); raf = idle = 0; last = lastTick = 0;
       if (reduced()) { still(); render(); return; } // one still frame
       if (visible && !document.hidden) raf = requestAnimationFrame(frame);
     }
@@ -869,6 +906,7 @@ var HERO_FIELD = (function () {
       }
       ptr.x = x; ptr.y = y; ptr.t = now; ptr.on = true;
       ptr.nx = clamp(x / W * 2 - 1, -1, 1); ptr.ny = clamp(y / H * 2 - 1, -1, 1);
+      if (idle) wake(); // the loop was waiting out an idle pause: react on the next frame
     }
     function offPtr() { ptr.on = false; ptr.t = 0; }
     stage.addEventListener("pointermove", function (e) { if (!hold()) setPtr(e); }); // phones and low-power: shards don't follow the pointer
@@ -880,22 +918,41 @@ var HERO_FIELD = (function () {
     stage.addEventListener("pointerleave", offPtr);
     stage.addEventListener("pointercancel", offPtr);
 
+    // The graphics card can drop the canvas (a driver crash). Go to low-power mode at once, so a
+    // crash can't happen again and again, and redraw when the browser hands the canvas back.
+    canvas.addEventListener("contextlost", quiet);
+    canvas.addEventListener("contextrestored", function () { setScale(); render(); run(); });
+
     // new layout when the hero or the text changes size (fonts loading, rotating a phone)
     var queued = false;
-    var watch = new ResizeObserver(function () {
+    function queueLayout() {
       if (queued) return;
       queued = true;
       requestAnimationFrame(function () { queued = false; layout(); });
-    });
+    }
+    var watch = new ResizeObserver(queueLayout);
     watch.observe(canvas);
     (o.avoid || []).forEach(function (el) { watch.observe(el); });
-    // the lines' widths depend on the font, so lay out again once the web fonts have loaded
-    // (and restart the ease-in if it was playing, since a new layout stops it)
-    if (document.fonts) document.fonts.ready.then(function () {
-      var easing = introOn;
-      layout();
-      if (easing) startIntro();
-    });
+
+    // The ease-in starts once the hero is on screen and the web fonts are in, so the text boxes it
+    // keeps off are final and no new layout restarts it halfway. If the fonts take longer than
+    // 1 s, it starts anyway (a late font then lays out again and starts the ease-in over).
+    function begin() {
+      if (started || !visible || !fontsIn) return;
+      started = true;
+      if (!reduced()) startIntro();
+      run();
+    }
+    if (document.fonts) {
+      // asking for fonts.ready makes the browser lay out the whole page right then, so it waits
+      // for the first frame instead of holding up the page while it loads
+      requestAnimationFrame(function () {
+        document.fonts.ready.then(function () {
+          requestAnimationFrame(function () { layout(); fontsIn = true; begin(); });
+        });
+      });
+      setTimeout(function () { fontsIn = true; begin(); }, 1000);
+    }
 
     // run only while the hero is on screen and the tab is open. The thresholds make the observer
     // report again when 30% of the hero comes on or goes off screen, so "shown" stays current.
@@ -904,16 +961,18 @@ var HERO_FIELD = (function () {
       shown = e.intersectionRatio;
       var was = visible;
       visible = e.isIntersecting;
-      if (visible && !started) { started = true; if (!reduced()) startIntro(); }
+      begin();
       if (visible !== was) run(); // only start or stop the loop when it comes on or goes off screen
     }, { threshold: [0, 0.3] }).observe(stage);
     document.addEventListener("visibilitychange", run);
     window.addEventListener("scroll", function () { scrolledAt = performance.now(); }, { passive: true });
 
-    layout();
+    // the first layout waits for the first frame, so it doesn't hold up the page's first paint
+    queueLayout();
     return {
       replay: function () { if (!reduced()) startIntro(); run(); },
-      refresh: function () { if (!reduced() && started) startIntro(); run(); }
+      refresh: function () { if (!reduced() && started) startIntro(); run(); },
+      toLowPower: toLowPower
     };
   }
 
@@ -1029,7 +1088,7 @@ var DIVIDER_D1 = (function () {
       last = w;
       slot.innerHTML = svg(build(w), "d1grain" + (++uid));
     }
-    render();
+    requestAnimationFrame(render); // in the first frame, before it's painted: no early layout at load
     new ResizeObserver(function () {
       clearTimeout(timer);
       timer = setTimeout(render, 120);
@@ -1315,8 +1374,12 @@ var TRANSITION_T1 = (function () {
       if (!W) { finish(); return; }
       state = "playing";
       var D = DIVIDER_D1.build(W), P = plan(D), h = D.H + PADY * 2;
-      var d = Math.min(2, window.devicePixelRatio || 1); // sharp on retina, capped to stay cheap
+      // 1 canvas pixel per CSS pixel, even on sharp screens: at 1.5x and 2x this big canvas crashed
+      // the graphics card in Chrome (measured Dec 17). The play is short and ends on the sharp SVG.
+      var d = 1;
       canvas = document.createElement("canvas");
+      // if the graphics card drops the canvas anyway: show the finished divider and tell the page
+      canvas.addEventListener("contextlost", function () { finish(); if (o.onLost) o.onLost(); });
       canvas.width = Math.round(W * d); canvas.height = Math.round(h * d);
       canvas.style.height = h + "px";
       slot.appendChild(canvas);
@@ -1354,7 +1417,7 @@ var TRANSITION_T1 = (function () {
       window.addEventListener("scroll", check, { passive: true });
       window.addEventListener("resize", check);
       window.addEventListener("load", check); // late fonts and images can move the box without a scroll
-      check();
+      requestAnimationFrame(check); // first check in the first frame, so it doesn't force an early layout
     }
     return { still: finish };
   }
@@ -1379,13 +1442,17 @@ var TRANSITION_T1 = (function () {
   // frame is painted by the processor and the moving shards get choppy. Low-power mode turns on
   // once, at load, if WebGL isn't available (a sign there's no graphics card to use), or a few
   // seconds in, if the hero field measures slow frames even after stepping its quality down.
-  // Then: the hero shards ease in and hold still like on phones, the dividers show already
-  // finished, and <html> gets the class "low-power" for CSS. It never turns back off.
+  // It also turns on if the graphics card drops one of the page's canvases (a driver crash), so one
+  // crash can't turn into three (after three, Chrome turns graphics acceleration off for good).
+  // Then: the hero shards ease in and hold still like on phones, and the dividers show already
+  // finished. It never turns back off.
   var lowPower = false;
   var dividerPlayers = []; // the T1 players, one per divider (filled under K below)
+  var heroField = null;    // the hero's shard field (made under G below)
 
   // true if WebGL works on the graphics card. failIfMajorPerformanceCaveat makes the browser say
   // no instead of handing back a slow version that runs on the processor.
+  // This is a guess, not a guarantee: the frame time check in the hero field catches the rest.
   function hasGraphicsCard() {
     var test = document.createElement("canvas"), opts = { failIfMajorPerformanceCaveat: true };
     try { return !!(test.getContext("webgl2", opts) || test.getContext("webgl", opts)); }
@@ -1395,10 +1462,11 @@ var TRANSITION_T1 = (function () {
   function goLowPower() {
     if (lowPower) return;
     lowPower = true;
-    document.documentElement.classList.add("low-power");
     // dividers that haven't sliced in yet just show finished (at load there are none yet, and
     // the ones made under K check lowPower themselves)
     dividerPlayers.forEach(function (t1) { t1.still(); });
+    // the hero holds still (at load it doesn't exist yet, and it reads lowPower when it starts)
+    if (heroField) heroField.toLowPower();
   }
   if (!hasGraphicsCard()) goLowPower();
 
@@ -1461,7 +1529,8 @@ var TRANSITION_T1 = (function () {
   // step when that width changes (the font grows with the window on big screens).
   var acts = document.getElementById("acts");
   function fitActs() { acts.style.setProperty("--boot-w", boot.getBoundingClientRect().width + "px"); }
-  fitActs();
+  // in the first frame (before it's painted), so it doesn't force an early layout while the page loads
+  requestAnimationFrame(fitActs);
   new ResizeObserver(fitActs).observe(boot);
 
   function bootShowAll() {
@@ -1502,7 +1571,7 @@ var TRANSITION_T1 = (function () {
   // Drawn by the HERO FIELD block above. The shards keep off every part of the hero text
   // (name, role line, boot lines, buttons), pause when the hero is off screen, and show
   // one still frame under reduced motion.
-  var heroField = HERO_FIELD.create({
+  heroField = HERO_FIELD.create({
     canvas: document.getElementById("shards"),
     stage: document.getElementById("top"),
     avoid: Array.prototype.slice.call(document.querySelector("#top .hero-text").children),
@@ -1520,7 +1589,11 @@ var TRANSITION_T1 = (function () {
   document.querySelectorAll(".shard-div").forEach(function (box) {
     DIVIDER_D1.mount(box);
     // phones and low-power mode: no slice-in, the finished divider is simply there
-    dividerPlayers.push(TRANSITION_T1.create({ slot: box, isReduced: function () { return reduced() || phoneQuery.matches || lowPower; } }));
+    dividerPlayers.push(TRANSITION_T1.create({
+      slot: box,
+      isReduced: function () { return reduced() || phoneQuery.matches || lowPower; },
+      onLost: goLowPower // a graphics card crash mid-play: low-power mode from then on
+    }));
   });
   // printing (or saving as PDF) shows every divider, even ones never scrolled to
   window.addEventListener("beforeprint", function () {
@@ -1627,8 +1700,8 @@ var TRANSITION_T1 = (function () {
       slotCard(s).hidden = i !== 0;
     });
     // aim the notch now, again once the fonts have loaded, and whenever the window changes size
-    aimNotch();
-    document.fonts.ready.then(aimNotch);
+    // in the first frame, not while the page is still loading (reading fonts.ready forces a layout too)
+    requestAnimationFrame(function () { aimNotch(); document.fonts.ready.then(aimNotch); });
     window.addEventListener("resize", aimNotch);
   }
 
@@ -1653,7 +1726,7 @@ var TRANSITION_T1 = (function () {
   }
   window.addEventListener("scroll", queueBar, { passive: true });
   window.addEventListener("resize", queueBar);
-  updateBar();
+  queueBar();
 
 
   // ---------- Screenshots: decode early ----------
@@ -1675,8 +1748,8 @@ var TRANSITION_T1 = (function () {
   // ---------- No hover effects mid-scroll ----------
   // While the page scrolls, cards slide under a still mouse and would set off their hover effects
   // (echo copies, corner brackets) one after another. So <html> gets the class
-  // "scrolling" while scroll events keep coming, and CSS turns off pointer events on the page
-  // content until 150 ms after the last one. Keyboard focus isn't affected.
+  // "scrolling" while scroll events keep coming, and CSS keeps those hover effects at rest until
+  // 150 ms after the last one. Clicks and keyboard focus aren't affected.
   var root = document.documentElement;
   var scrollEnd = 0; // the one timer that removes the class
   window.addEventListener("scroll", function () {
@@ -1730,7 +1803,7 @@ var TRANSITION_T1 = (function () {
   }
   window.addEventListener("scroll", queueHud, { passive: true });
   window.addEventListener("resize", queueHud);
-  updateHud();
+  queueHud(); // the first update waits for the first frame, like the other layout reads at load
 
 
   // ---------- Console message ----------

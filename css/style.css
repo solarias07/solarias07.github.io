@@ -49,6 +49,15 @@ a { color: var(--lviolet); }
   position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
   overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
 }
+/* Skip link: the first Tab stop. Parked above the screen, it drops into view (pink with dark text,
+   like the main buttons) only while it has keyboard focus. */
+.skip {
+  position: absolute; left: 12px; top: -80px; z-index: 30;
+  padding: 12px 18px; font: 600 1rem var(--head);
+  color: var(--bg); background: var(--pink); text-decoration: none;
+}
+.skip:focus { top: 8px; }
+main:focus { outline: none; } /* main only takes focus from the skip link, so it needs no ring */
 .wrap { max-width: 1080px; margin: 0 auto; padding: 0 20px; }
 
 /* Green tag (used for MY PART and READY) */
@@ -143,9 +152,19 @@ a { color: var(--lviolet); }
 
 /* ---------- No hover effects mid-scroll ---------- */
 /* js/main.js puts "scrolling" on <html> while the page scrolls (until 150ms after it stops).
-   Then the mouse can't start a hover on anything sliding under it. The nav stays live. */
+   Cards slide under a still mouse while scrolling, and their hover effects would set off one
+   after another, each one a repaint mid-scroll. So while "scrolling" is on, these rules put the
+   costly hover effects back to how they rest. Clicks still work (a click right after a scroll
+   used to be lost), and keyboard focus keeps its effects (the :not(...) parts). The nav stays live. */
 @media (hover: hover) {
-  .scrolling main, .scrolling .footer { pointer-events: none; }
+  /* echo copies behind the project cards: back to resting (pink and violet hidden, dark one as the shadow) */
+  .scrolling .echo:hover:not(:focus-within) .g1 { transform: none; visibility: hidden; transition-delay: 0s, .28s; }
+  .scrolling .echo:hover:not(:focus-within) .g2 { transform: translate(7px, 7px); }
+  .scrolling .echo:hover:not(:focus-within) .g3 { transform: none; visibility: hidden; transition-delay: .08s, .36s; }
+  /* corner brackets on the buttons in the page (the nav's are left alone) */
+  .scrolling main .hud:hover:not(:focus-visible) .br { --ox: 7px; --oy: 7px; opacity: 0; }
+  /* the About photo's color split */
+  .scrolling .about-photo:hover .split { display: none; }
 }
 
 /* ---------- J. Press-into-shadow buttons ---------- */
@@ -208,6 +227,7 @@ a { color: var(--lviolet); }
 /* ---------- Hero ---------- */
 .hero {
   position: relative;
+  min-height: calc(100vh - var(--nav-h)); /* fallback for browsers without svh */
   min-height: calc(100svh - var(--nav-h));
   display: flex; align-items: center;
   padding: 64px 0;
@@ -229,7 +249,7 @@ a { color: var(--lviolet); }
 .name .g.p { color: var(--pink); }
 
 /* role line: hidden until it has text */
-.role { font-size: clamp(1.05rem, 2.4vw, 1.3rem); color: var(--muted); margin-top: 12px; }
+.role { font-size: clamp(1.05rem, 2.4vw, 1.3rem); color: var(--muted); margin-top: 12px; text-wrap: balance; }
 .role:empty { display: none; }
 
 /* ---------- E. Boot status lines ---------- */
@@ -402,7 +422,7 @@ a { color: var(--lviolet); }
 .split {
   display: none;
   position: absolute; inset: 0; opacity: 0; pointer-events: none;
-  background: url("../images/diego-cadillac.jpg") 50% 30% / cover no-repeat, var(--pink);
+  background: url("../images/diego-cadillac.webp") 50% 30% / cover no-repeat, var(--pink);
   background-blend-mode: multiply; mix-blend-mode: screen;
 }
 .split.sp-v { background-color: var(--violet); }
@@ -451,7 +471,7 @@ a { color: var(--lviolet); }
 .lo-who span { color: var(--pink); }
 .lo-who .lo-sub { color: var(--muted); font-weight: 500; }
 .lo-top .tag { margin-left: auto; padding: 3px 10px; } /* pushed to the right end */
-.lo-note { color: var(--muted); font-size: .92rem; margin-top: 14px; }
+.lo-note { color: var(--muted); font-size: .92rem; margin-top: 14px; max-width: 70ch; }
 
 .lo-body { margin-top: 24px; }
 /* js/main.js adds .tabs when it runs: slots on the left, the open card on the right.
@@ -485,13 +505,14 @@ a { color: var(--lviolet); }
 .lo-cards { display: grid; gap: 28px; }
 .lo-card { background: var(--grain), var(--bg); border: 1px solid var(--line); padding: 22px 24px 24px; }
 .lo-kicker { font: 500 .74rem var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--lviolet); }
-.lo-card h3 { font-size: clamp(1.25rem, 2.4vw, 1.5rem); font-weight: 600; margin-top: 8px; }
+.lo-card h3 { font-size: clamp(1.25rem, 2.4vw, 1.5rem); font-weight: 600; margin-top: 8px; text-wrap: balance; }
 /* what I did: a list with a violet rule down its left side */
 .lo-did {
   list-style: none; margin: 16px 0 0; padding: 2px 0 2px 16px;
   border-left: 2px solid var(--violet);
   display: grid; gap: 10px; color: var(--soft); max-width: 64ch;
 }
+.lo-did li { text-wrap: pretty; }
 .lo-count { margin-top: 18px; font: 500 .85rem var(--mono); }
 /* small pink diamond before the count line */
 .lo-count::before {
@@ -576,12 +597,12 @@ a { color: var(--lviolet); }
 .kicker, .stack-label { font: 500 .78rem var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--lviolet); }
 .kicker { margin-bottom: 8px; text-wrap: balance; } /* balance: if it wraps, no word is left alone on a line */
 .card h3 { font-size: clamp(1.5rem, 3vw, 1.9rem); font-weight: 700; }
-.what { margin-top: 12px; }
+.what { margin-top: 12px; text-wrap: pretty; }
 .problem { margin-top: 8px; color: var(--muted); }
 
 /* A: MY PART tag with a pink rule beside the text */
 .mypart { border-left: 3px solid var(--pink); padding: 2px 0 2px 14px; margin-top: 18px; }
-.mypart p { margin-top: 8px; }
+.mypart p { margin-top: 8px; text-wrap: pretty; }
 
 /* tech chips */
 .stack-label { margin-top: 18px; }
@@ -832,6 +853,39 @@ a { color: var(--lviolet); }
     clip-path: polygon(50% 0, 100% 100%, 0 100%);
     transition: left .2s ease-out; /* slides to the new chip (instant under reduced motion) */
   }
+}
+
+/* Very narrow phones (320 to 359px): the nav row needs about 290px, so name, links and padding get a little smaller.
+   Links stay 44px tall (from the nav rules above). */
+@media (max-width: 359px) {
+  .nav .wrap { padding: 0 12px; }
+  .nav-name { font-size: .85rem; }
+  .nav ul { gap: 0; }
+  .nav ul a { padding: 0 4px; font-size: .7rem; }
+  .nav ul a::after { left: 4px; right: 4px; }
+}
+/* Skills slots at 340px and under: the count may wrap inside its chip and the padding shrinks a little */
+@media (max-width: 340px) {
+  .tabs .slot { padding: 7px 4px 7px 8px; }
+  .slot-count { white-space: normal; overflow-wrap: anywhere; }
+}
+/* Touch layouts: proof links get a real 44px tall box (on desktop they stay 32px) */
+@media (hover: none), (max-width: 640px) {
+  .chip-link { min-height: 44px; }
+}
+/* Short windows (landscape phones, 200% zoom): the hero drops its tall minimum and big padding,
+   the nav gets shorter, and the name is capped so the name and buttons fit on the first screen. */
+@media (max-height: 500px) {
+  :root { --nav-h: 48px; }
+  .hero { min-height: 0; padding: 20px 0 28px; }
+  .name { font-size: clamp(2.25rem, 12vh, 3.5rem); }
+  .role { margin-top: 6px; }
+  .boot { margin: 12px 0 16px; }
+  .boot li { min-height: 1.5em; }
+  .boot-ready { margin-top: 4px; }
+  /* the four buttons share one row instead of two */
+  .acts { width: 100%; grid-template-columns: 1.7fr 1fr 1fr 1fr; gap: 0 12px; }
+  .acts .main { grid-column: auto; }
 }
 
 /* ---------- Big-screen HUD (2000px and up) ---------- */

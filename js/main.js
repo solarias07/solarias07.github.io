@@ -181,8 +181,9 @@ var SHARD_KIT = (function () {
    graphics card) and onSlow (called if frames stay slow after stepping down).
 
    How a layout is built (the same every visit, from a fixed seed):
-     1. 3 to 5 big shards sit on the corners and edges, partly off screen,
-        pointing away from the name like a burst.
+     1. 4 or 5 big shards sit on the corners and edges, partly off screen,
+        pointing away from the name like a burst. Phones get one in each
+        corner, so the bands above and below the text are even on both sides.
      2. A band of medium shards, then many small chips; sizes follow a
         power law (lots of small, few large). Spots are picked at random
         but kept more often near the edges and corners, near the big
@@ -228,7 +229,7 @@ var SHARD_KIT = (function () {
      The sprites are redrawn only when the layout, size or pixel ratio
      changes.
      The canvas is drawn at no more than 1.5 canvas pixels per CSS pixel
-     (MAX_DPR), and the soft fade at its bottom is erased inside the
+     (MAX_DPR), and the soft fades at its bottom and top are erased inside the
      canvas, so the browser never has to mask a large canvas every frame.
      Adaptive quality: after the ease-in it keeps timing its frames. If
      the middle frame time of 60 is over 20 ms, it steps down once: 1
@@ -274,6 +275,9 @@ var HERO_FIELD = (function () {
   var FADE = [[64, 1], [59, .995], [53, .965], [48, .896], [43, .79], [37, .653], [32, .5],
               [27, .347], [21, .21], [16, .104], [11, .035], [5, .005], [0, 0]];
   var FADE_H = 64;
+  // The top gets the same S-curve squeezed into 40px, so shards melt into the nav bar instead of
+  // being cut flat along it. Shorter than the bottom one, so the top band keeps most of its shards.
+  var TOP_FADE_H = 40;
 
   var SLOW_MS = 20, SAMPLES = 60;      // adaptive quality: step down if the middle of 60 frame times is over 20 ms
   var LOW_MS = 25;                     // still over 25 ms after a step down: switch to low-power mode
@@ -308,7 +312,7 @@ var HERO_FIELD = (function () {
     function power(lo, hi, a) { return lo * Math.pow(1 - r() * (1 - Math.pow(lo / hi, a)), -1 / a); }
 
     var phone = W < 640, minSide = Math.min(W, H), A = W * H;
-    var pad = phone ? 20 : 44; // open space kept around the text
+    var pad = phone ? 24 : 44; // open space kept around the text
     var box = union(boxes);    // one box around all the text
     // The keep-out boxes. On laptops each line keeps its own open space, so the empty room beside
     // the shorter lines (boot lines, buttons, the end of the role line) can hold shards too.
@@ -348,7 +352,7 @@ var HERO_FIELD = (function () {
     }
     function radial(x, y) { return Math.atan2(y - fy, x - fx); }
 
-    var bigN = W < 640 ? 3 : W < 1280 ? 4 : 5;
+    var bigN = W < 1280 ? 4 : 5;
     var bigBase = Math.min(H * 0.78, W * (phone ? 0.68 : 0.42));
     var medMin = phone ? 30 : 44, medMax = Math.max(medMin * 1.8, bigBase * 0.5); // medium shard sizes
 
@@ -366,8 +370,11 @@ var HERO_FIELD = (function () {
       return true;
     }
 
-    // big shards: corners and edge middles, farthest from the name first
-    var spots = [[0.05, 0.06], [0.95, 0.07], [0.94, 0.94], [0.06, 0.95], [0.5, 0.02], [1, 0.5], [0.52, 0.99], [0, 0.5]]
+    // big shards: corners and edge middles, farthest from the name first.
+    // Phones: one in each corner, so the bands above and below the text both carry shards on both
+    // sides, with the bottom two set higher so the bottom fade doesn't erase them.
+    var spots = (phone ? [[0.05, 0.06], [0.95, 0.07], [0.94, 0.88], [0.06, 0.88]]
+                       : [[0.05, 0.06], [0.95, 0.07], [0.94, 0.94], [0.06, 0.95], [0.5, 0.02], [1, 0.5], [0.52, 0.99], [0, 0.5]])
       .map(function (p) {
         var x = p[0] * W, y = p[1] * H;
         return { x: x, y: y, score: Math.hypot((x - fx) / W, (y - fy) / H) + r() * 0.35 };
@@ -493,7 +500,7 @@ var HERO_FIELD = (function () {
     var visible = false, raf = 0, last = 0;
     var shown = 0;      // how much of the hero is on screen, 0 to 1 (from the IntersectionObserver below)
     var scrolledAt = 0; // when the page last scrolled, in ms
-    var fade = null;    // the bottom fade's gradient, made once per layout
+    var fade = null, topFade = null; // the bottom and top fades' gradients, made once per layout
     var sheets = [];    // the sprite sheets: hidden canvases holding every shard's pictures
     var cap = MAX_DPR;  // canvas pixels per CSS pixel, at most (adaptive quality can drop it to 1)
     var thin = false;   // true once adaptive quality has left out some of the small chips
@@ -543,14 +550,21 @@ var HERO_FIELD = (function () {
       var boxes = c.width < 640 ? [union(blocks)] : lines;
       if (!blocks.length || !lines.length) boxes = [{ l: c.width / 2, r: c.width / 2, t: c.height / 2, b: c.height / 2 }];
       W = c.width; H = c.height; text = boxes;
-      // the bottom fade, as a gradient of how much to erase (1 minus how much still shows)
-      fade = ctx.createLinearGradient(0, H - FADE_H, 0, H);
-      FADE.forEach(function (f) { fade.addColorStop(1 - f[0] / FADE_H, "rgba(0, 0, 0, " + (1 - f[1]) + ")"); });
+      fade = fadeGradient(H - FADE_H, H);  // bottom: nothing erased at H - 64, all of it at H
+      topFade = fadeGradient(TOP_FADE_H, 0); // top: the same curve upside down, all erased at 0
       comp = compose(W, H, boxes, seed, calm());
       if (thin) thinOut();
       still();
       setScale();
       render();
+    }
+
+    // a fade as a gradient of how much to erase (1 minus how much still shows), running from
+    // y "from" (nothing erased) to y "to" (all erased), on FADE's S-curve
+    function fadeGradient(from, to) {
+      var g = ctx.createLinearGradient(0, from, 0, to);
+      FADE.forEach(function (f) { g.addColorStop(1 - f[0] / FADE_H, "rgba(0, 0, 0, " + (1 - f[1]) + ")"); });
+      return g;
     }
 
     // size the canvas for the screen's pixel ratio (at most cap) and make the sprites to match
@@ -780,11 +794,13 @@ var HERO_FIELD = (function () {
       // (Erasing a few boxes is much cheaper for the graphics card than clipping every shard to
       // "the canvas minus the boxes", which is what this used to do.)
       text.forEach(function (b) { ctx.clearRect(b.l, b.t, b.r - b.l, b.b - b.t); });
-      // and fade out the bottom 64px: "destination-out" erases what's already drawn, by as much as
-      // the gradient says at each height
+      // and fade out the bottom 64px and the top 40px: "destination-out" erases what's already
+      // drawn, by as much as the gradient says at each height
       ctx.globalCompositeOperation = "destination-out";
       ctx.fillStyle = fade;
       ctx.fillRect(0, H - FADE_H, W, FADE_H);
+      ctx.fillStyle = topFade;
+      ctx.fillRect(0, 0, W, TOP_FADE_H);
       ctx.globalCompositeOperation = "source-over";
     }
 

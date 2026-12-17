@@ -1567,7 +1567,7 @@ var TRANSITION_T1 = (function () {
       card.hidden = !on;
       if (on && !reduced()) {
         card.classList.remove("swap");
-        void card.offsetWidth; // forces a reflow so the glitch can play again
+        void card.offsetWidth; // forces a reflow so the swap can play again
         card.classList.add("swap");
       }
     });
@@ -1595,8 +1595,11 @@ var TRANSITION_T1 = (function () {
       if (e.key === "End") next = slots[slots.length - 1];
       if (next) { e.preventDefault(); openSlot(next, true); }
     });
-    // remove the glitch class once it has played, so the card rests with no animation
-    slotCard(slot).addEventListener("animationend", function () { slotCard(slot).classList.remove("swap"); });
+    // remove the swap class once it has played, so the card rests with no animation
+    // (the heading's own animation also ends here, so only react to the card itself)
+    slotCard(slot).addEventListener("animationend", function (e) {
+      if (e.target === slotCard(slot)) slotCard(slot).classList.remove("swap");
+    });
   });
 
   // Start: show the slots, open the first one (no glitch on load), hide the other cards.
@@ -1638,7 +1641,7 @@ var TRANSITION_T1 = (function () {
 
 
   // ---------- Screenshots: decode early ----------
-  // The three project screenshots are big, so they are decoded early.
+  // The project screenshots are big, so they are decoded early.
   // When a screenshot's card gets about one screen away, img.decode() unpacks the picture
   // ahead of time, so it isn't unpacked in the middle of a scroll frame.
   var decodeWatch = new IntersectionObserver(function (entries) {
@@ -1648,7 +1651,7 @@ var TRANSITION_T1 = (function () {
       entry.target.decode().catch(function () {}); // a failed decode just means it decodes later, as before
     });
   }, { rootMargin: "100% 0px" }); // "100%" = one window height above and below the screen
-  document.querySelectorAll(".shot-lago img, .shot-monkeys img, .shot-desk img").forEach(function (img) {
+  document.querySelectorAll(".shot-littafin img, .shot-lago img, .shot-monkeys img, .shot-desk img").forEach(function (img) {
     decodeWatch.observe(img);
   });
 

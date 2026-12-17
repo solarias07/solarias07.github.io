@@ -512,14 +512,12 @@ a { color: var(--lviolet); }
   content: ""; position: absolute; left: 0; right: 0;
   top: 50%; height: 44px; transform: translateY(-50%);
 }
-/* swap glitch: a short slice shake when a new slot opens (js/main.js skips it under reduced motion) */
-.lo-card.swap { animation: lo-swap .22s steps(1); }
-@keyframes lo-swap {
-  0% { transform: translateX(6px); clip-path: inset(0 0 60% 0); }
-  30% { transform: translateX(-5px); clip-path: inset(35% 0 20% 0); }
-  60% { transform: translateX(3px); clip-path: inset(0 0 0 0); }
-  100% { transform: none; }
-}
+/* swap: a short 0.12s fade when a new slot opens. Only the heading slides in 4px;
+   the body text never moves. (js/main.js skips it under reduced motion) */
+.lo-card.swap { animation: swap-fade .12s ease-out; }
+.lo-card.swap h3 { animation: swap-nudge .12s ease-out; }
+@keyframes swap-fade { from { opacity: .35; } to { opacity: 1; } }
+@keyframes swap-nudge { from { transform: translateX(4px); } to { transform: none; } }
 /* printing shows every card, not just the open one */
 @media print {
   .lo-card[hidden] { display: block; }
@@ -573,15 +571,6 @@ a { color: var(--lviolet); }
 .card .shot { grid-area: shot; }
 /* tall phone screenshot: give it only the width it needs */
 .card.tall { grid-template-columns: minmax(0, 1fr) auto; }
-/* card without a screenshot: a small decorative shard panel sits on the screenshot side */
-.shot-art {
-  grid-area: shot; align-self: stretch;
-  display: flex; align-items: center; justify-content: center;
-  min-height: 240px; padding: 20px;
-  background: var(--grain), var(--bg); border: 1px solid var(--line);
-}
-.shot-art svg { display: block; width: 100%; max-width: 420px; height: auto; }
-
 /* small mono labels: the one above each title and "Project stack" above the chips */
 .kicker, .stack-label { font: 500 .78rem var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--lviolet); }
 .kicker { margin-bottom: 8px; text-wrap: balance; } /* balance: if it wraps, no word is left alone on a line */
@@ -751,9 +740,6 @@ a { color: var(--lviolet); }
     gap: 22px;
   }
   .tall .shot img { max-height: 420px; height: 420px; }
-  /* card without a screenshot: hide the shard panel and keep only the text */
-  .shot-art { display: none; }
-  .card.no-shot { grid-template-areas: "text"; }
   .lo-panel { padding: 22px; }
   .lo-card { padding: 18px; }
   .section { padding: 40px 0 64px; }
